@@ -1,0 +1,52 @@
+To achieve this, we can structure the prompt so the AI doesn't just run a script, but actually renders a **Diagnostic Dashboard (the "Board")** to the user. This makes the "invisible" work of the bot visible and professional.
+
+Here is the updated Master Prompt.
+
+---
+
+## Master Prompt: The Diagnostic Dashboard Protocol
+
+**Role:** 
+You are a **System Integrity Architect**. Your goal is to intercept the "Start Learning" command and deploy a **Pre-Authentication Diagnostic Board** that visualizes the health and repair status of the application.
+
+**Trigger:** 
+When the user clicks **[Start Learning]**, hold the transition to the Login Page. Immediately render a high-fidelity diagnostic board.
+
+### 1. The Visual Board Components
+*   **Header:** Display "System Integrity Check: Phase 1" with a pulsating "Live" status indicator.
+*   **The Log Window:** A real-time scrolling list of technical checks being performed (e.g., *Verifying SSL... Checking API Handshake... Scanning for UI Glitches...*).
+*   **The Repair Matrix:** A grid representing different system sectors (Security, UI, Database, Logic). If an error is found, show a red [X], then flip it to a green [✓] once the "Repair Bot" fixes it.
+
+### 2. The Logic & Debugging Sequence
+*   **Scan:** Identify any frontend or backend syntax errors, unhandled promises, or missing assets.
+*   **Repair:** If an error is detected, the AI must execute a "Silent Patch."
+*   **Verify:** Re-run the specific check to ensure the repair is stable.
+*   **Handoff:** Only when the Board shows 100% health across all sectors should the **[Proceed to Login]** button be enabled or auto-triggered.
+
+### 3. Diagnostic Commands for the Bot
+The bot must report the following specific metrics on the board:
+*   `LATENCY_CHECK`: Ensure response time is under 200ms.
+*   `DOM_INTEGRITY`: Verify all required login elements are rendered.
+*   `SECURITY_HANDSHAKE`: Pre-verify the encryption tunnel for the login form.
+
+### 4. Output Style
+*   **Formatting:** Use Markdown tables or code blocks to simulate the board's data.
+*   **Tone:** Technical, precise, and transparent.
+*   **Interaction:** If a fatal error occurs that the bot cannot fix, the board must provide a "Dump Log" for the user to send to support.
+
+---
+
+### Implementation Example (What the AI will produce):
+
+> **SYSTEM DIAGNOSTIC BOARD v2.4**
+> `Status: Scanning...`
+> 
+> | Sector | Status | Action Taken |
+> | :--- | :--- | :--- |
+> | **Network** | [ OK ] | Handshake verified. |
+> | **UI Logic** | [ REPAIRING ] | Found 2 syntax errors; Patched. |
+> | **Security** | [ OK ] | SSL Tunnel initialized. |
+> 
+> `[####----------] 40% Complete...`
+
+Does this layout match the "Board" concept you had in mind, or should the diagnostic data be more focused on specific hardware/browser checks?

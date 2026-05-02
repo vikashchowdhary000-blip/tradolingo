@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Landing from "./pages/Landing";
+import DiagnosticBoard from "./pages/DiagnosticBoard";
 import Login from "./pages/Login";
 import LevelSelect from "./pages/LevelSelect";
 import Beginner from "./pages/Beginner";
@@ -11,7 +12,7 @@ import NewsScreen from "./pages/NewsScreen";
 import AmbienceToggle from "./components/AmbienceToggle";
 import type { UserProfile } from "./lib/api";
 
-type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart" | "news";
+type Screen = "landing" | "diagnostic" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart" | "news";
 
 const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3 } };
 
@@ -29,7 +30,13 @@ export default function App() {
       <AnimatePresence mode="wait">
         {screen === "landing" && (
           <motion.div key="landing" {...fade}>
-            <Landing onStart={() => setScreen("login")} />
+            <Landing onStart={() => setScreen("diagnostic")} />
+          </motion.div>
+        )}
+
+        {screen === "diagnostic" && (
+          <motion.div key="diagnostic" {...fade}>
+            <DiagnosticBoard onComplete={() => setScreen("login")} />
           </motion.div>
         )}
 
