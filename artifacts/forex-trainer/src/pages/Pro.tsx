@@ -218,20 +218,22 @@ function ProLevelList({ onSelect, onBack, completed }: {
           </button>
           <div className="flex-1">
             <h1 className="text-xl font-black text-white">Pro Mode</h1>
-            <p className="text-white/35 text-xs">Chart scenarios — read, trade, and learn</p>
+            <p className="text-white/35 text-xs">Institutional trader curriculum</p>
           </div>
           <div className="text-right">
-            <div className="text-blue-400 font-black">{completed.size}/{PRO_LEVELS.length}</div>
-            <div className="text-white/30 text-xs">Completed</div>
+            <div className="text-blue-400 font-black">
+              ⚡ {Array.from(completed).reduce((sum, id) => sum + (PRO_LEVELS[id]?.xpReward ?? 0), 0)} XP
+            </div>
+            <div className="text-white/30 text-xs">{completed.size}/{PRO_LEVELS.length} levels</div>
           </div>
         </div>
 
         {/* Info banner */}
         <div className="flex gap-3 p-3 rounded-xl bg-blue-500/5 border border-blue-500/15">
-          <span className="text-lg shrink-0">📊</span>
+          <span className="text-lg shrink-0">🏦</span>
           <div>
-            <p className="text-xs font-bold text-blue-300">How Pro Mode works</p>
-            <p className="text-xs text-white/40 mt-0.5 leading-relaxed">Each level teaches a concept, shows a real chart scenario with market context, then tests your analysis with a trade and quiz.</p>
+            <p className="text-xs font-bold text-blue-300">Institutional Trader Curriculum</p>
+            <p className="text-xs text-white/40 mt-0.5 leading-relaxed">6 levels. Liquidity → Structure → Smart Money → Risk → Psychology → Live Simulation. Earn XP at every step.</p>
           </div>
         </div>
 
@@ -285,14 +287,19 @@ function ProLevelList({ onSelect, onBack, completed }: {
                   {done ? "✅" : unlocked ? level.icon : "🔒"}
                 </motion.div>
 
-                <div className="absolute top-16 mt-2 w-32 text-center pointer-events-none">
+                <div className="absolute top-16 mt-2 w-36 text-center pointer-events-none">
                   <div className={`text-xs font-bold ${done ? "text-blue-400" : unlocked ? "text-white" : "text-white/25"}`}>
-                    Level {level.id}
-                  </div>
-                  <div className={`text-[10px] leading-snug ${done ? "text-blue-400/60" : unlocked ? "text-white/50" : "text-white/20"}`}>
                     {level.title}
                   </div>
-                  {done && <div className="text-[9px] text-blue-400/50 mt-0.5">✓ Complete</div>}
+                  <div className={`text-[10px] leading-snug mt-0.5 ${done ? "text-blue-400/60" : unlocked ? "text-white/40" : "text-white/20"}`}>
+                    {level.subtitle.split("—")[0].trim()}
+                  </div>
+                  {done
+                    ? <div className="text-[9px] text-blue-400/50 mt-0.5">✓ +{level.xpReward} XP earned</div>
+                    : unlocked
+                      ? <div className="text-[9px] text-blue-400/40 mt-0.5">⚡ {level.xpReward} XP</div>
+                      : null
+                  }
                 </div>
               </div>
             );
@@ -339,8 +346,25 @@ function ProLesson({ level, onBack, onStartScenario }: {
         {/* Hero */}
         <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="text-center py-4">
           <div className="text-6xl mb-3">{level.lessonEmoji}</div>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-widest mb-2">
+            ⚡ {level.xpReward} XP
+          </div>
           <h1 className="text-2xl font-black text-white leading-tight">{level.title}</h1>
           <p className="text-white/40 text-sm mt-1">{level.subtitle}</p>
+        </motion.div>
+
+        {/* Coach Quote */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+          className="relative rounded-2xl bg-gradient-to-br from-blue-950/60 to-[#0a0f1a] border border-blue-500/25 p-4 overflow-hidden">
+          <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-blue-400 to-blue-600 rounded-l-2xl" />
+          <div className="pl-3">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-base">🎙️</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-blue-400">Coach Says</span>
+            </div>
+            <p className="text-white/80 text-sm leading-relaxed italic">"{level.coachQuote}"</p>
+            <p className="text-blue-400/50 text-[10px] font-bold mt-2">— {level.coachAuthor}</p>
+          </div>
         </motion.div>
 
         {/* Will learn */}
@@ -698,6 +722,20 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
         )}
       </motion.div>
 
+      {/* Coach Quote */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+        className="relative rounded-2xl bg-gradient-to-br from-blue-950/40 to-[#0a0f1a] border border-blue-500/20 p-4 overflow-hidden">
+        <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-blue-400 to-blue-600 rounded-l-2xl" />
+        <div className="pl-3">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-sm">🎙️</span>
+            <span className="text-[9px] font-black uppercase tracking-widest text-blue-400">Coach Insight</span>
+          </div>
+          <p className="text-white/70 text-sm leading-relaxed italic">"{level.coachQuote}"</p>
+          <p className="text-blue-400/40 text-[10px] font-bold mt-1.5">— {level.coachAuthor}</p>
+        </div>
+      </motion.div>
+
       {/* Quiz section */}
       <AnimatePresence mode="wait">
         {!showQuiz && !quizState.done && (
@@ -771,7 +809,14 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
               </h3>
               <p className="text-white/40 text-sm">{quizState.correct}/{level.quiz.length} quiz questions correct</p>
               {quizState.correct >= Math.ceil(level.quiz.length * 0.6) && (
-                <p className="text-blue-400 text-sm mt-1 font-semibold">Level {level.id + 1} unlocked! 🔓</p>
+                <div className="mt-3 flex flex-col gap-1.5 items-center">
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/15 border border-blue-500/30">
+                    <span className="text-blue-400 text-sm font-black">⚡ +{level.xpReward} XP Earned!</span>
+                  </div>
+                  {level.id + 1 < PRO_LEVELS.length && (
+                    <p className="text-blue-400/60 text-xs mt-1">🔓 {PRO_LEVELS[level.id + 1]?.title} unlocked</p>
+                  )}
+                </div>
               )}
             </div>
             <button

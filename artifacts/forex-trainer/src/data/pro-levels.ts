@@ -22,6 +22,9 @@ export interface ProLevel {
   icon:            string;
   title:           string;
   subtitle:        string;
+  xpReward:        number;
+  coachQuote:      string;
+  coachAuthor:     string;
   // Lesson
   lessonEmoji:     string;
   willLearn:       string[];
@@ -44,726 +47,754 @@ export interface ProLevel {
   quiz:            ProQuizQuestion[];
 }
 
-// ─── Helper: build a deterministic candle sequence ────────────────────────────
+// ─── Candle builder ───────────────────────────────────────────────────────────
 
-type Step = { d: 1 | -1; body: number; wick: number };
+type Step = { d: 1 | -1; body: number; wick: number; wickLow?: number };
 
 function buildCandles(start: number, steps: Step[]): CandleSpec[] {
   let price = start;
-  return steps.map(({ d, body, wick }) => {
+  return steps.map(({ d, body, wick, wickLow }) => {
     const open  = price;
     const close = open + d * body;
     const high  = Math.max(open, close) + wick;
-    const low   = Math.min(open, close) - wick * 0.4;
+    const low   = Math.min(open, close) - (wickLow ?? wick * 0.4);
     price = close;
     return { open, high, low, close };
   });
 }
 
-// ─── Pro Levels ───────────────────────────────────────────────────────────────
+// ─── Level Definitions ────────────────────────────────────────────────────────
 
 export const PRO_LEVELS: ProLevel[] = [
 
   // ══════════════════════════════════════════════════════════════════════════
-  // LEVEL 0 — Uptrend Pullback
+  // LEVEL 0 — Market Basics: Why Price Really Moves
   // ══════════════════════════════════════════════════════════════════════════
   {
-    id: 0,
-    icon: "📈",
-    title: "Uptrend Pullback",
-    subtitle: "Buy the dip in a bull market",
+    id:          0,
+    icon:        "🏦",
+    title:       "Market Basics",
+    subtitle:    "Why price really moves — and who's moving it",
+    xpReward:    100,
+    coachQuote:  "Retail traders lose because they react. Professionals create the moves retail reacts to.",
+    coachAuthor: "The Institutional Edge",
 
-    lessonEmoji: "🚀",
+    lessonEmoji: "🏦",
     willLearn: [
-      "How to identify a healthy uptrend",
-      "What a pullback looks like vs a reversal",
-      "Where to enter a buy trade in an uptrend",
-      "How to set SL below the previous low",
+      "Who actually moves markets (hint: not retail traders)",
+      "The 3 market participants and their roles",
+      "What liquidity is and why banks need it",
+      "Why price never moves randomly — it's always engineered",
     ],
     lessonSections: [
       {
-        icon: "📐",
-        title: "The Anatomy of an Uptrend",
-        body: "An uptrend is a series of Higher Highs (HH) and Higher Lows (HL). Price doesn't move in a straight line — it zigzags up. Each pullback creates a Higher Low, then price makes a new Higher High. This repeating pattern is your confirmation that buyers are in control.",
-        highlight: "Higher Highs + Higher Lows = Healthy Uptrend",
-        example: "Swing High at 1.0950 → Pull back to 1.0880 (HL) → New High at 1.1010. That's an uptrend.",
+        icon: "🏦",
+        title: "The Real Players in the Market",
+        body: "Retail traders (you and me) make up less than 10% of daily forex volume. The other 90%? Banks, hedge funds, and central banks — called 'smart money' or institutions. These players move billions. Price goes where they need it to go, not where indicators say it should.",
+        highlight: "Smart money controls 90% of volume. They set the direction.",
+        example: "You see a 'strong breakout.' Smart money engineered that move to trigger your stop loss before reversing. You got hunted.",
+      },
+      {
+        icon: "💧",
+        title: "What is Liquidity — and Why Banks Hunt It",
+        body: "Liquidity is clusters of pending orders. When retail traders place stop losses above highs or below lows — they create liquidity pools. Banks need this liquidity to fill their massive orders. So they engineer price to sweep those levels, collect the orders, then reverse and go the other direction.",
+        highlight: "Your stop loss is a bank's entry point.",
+        example: "Everyone puts stops below a clear support. Banks push price below it, collect those stops (liquidity), then reverse strongly upward. Retail gets stopped out at the bottom — banks just bought cheap.",
+      },
+      {
+        icon: "🕐",
+        title: "Market Sessions — When Smart Money Is Active",
+        body: "The biggest moves happen during London (3am–12pm EST) and New York (8am–5pm EST) sessions. This is when banks are open and executing orders. The Asian session (7pm–4am EST) typically builds liquidity — choppy, low-volume ranging price that sets up the London move.",
+        highlight: "Trade London/NY sessions. Asian session builds traps, not trends.",
+        example: "Price ranges in Asia, building equal lows. London opens, sweeps those lows (liquidity grab), then explodes upward. Smart money waited for Asian liquidity before entering.",
       },
       {
         icon: "🎯",
-        title: "Where to Enter",
-        body: "The best entries in an uptrend are on the pullback — when price dips back to a key support area (previous swing high, moving average, or round number). You're buying at a discount and getting in the direction of the trend.",
-        highlight: "Enter on the pullback — not at the top of a move.",
-        example: "Price pulls back to the 1.0880 zone where it was previously resistance (now support). That's your entry zone.",
-      },
-      {
-        icon: "🛑",
-        title: "Setting Your Stop Loss",
-        body: "In an uptrend pullback, your stop loss goes BELOW the most recent Higher Low. If price breaks below that low, the uptrend structure is broken and you should be out. A broken HL means the trend may be reversing.",
-        highlight: "SL = Just below the most recent Higher Low",
-        example: "Last HL formed at 1.0855. Set SL at 1.0840 — below that swing low by a safe buffer.",
-      },
-      {
-        icon: "✅",
-        title: "Take Profit Target",
-        body: "Target the next swing high or a significant resistance level. In an uptrend, price is likely to continue making Higher Highs, so set your TP at a previous peak or a round number above entry.",
-        highlight: "TP = Previous swing high or next major resistance",
-        example: "Entry at 1.0880, previous swing high at 1.0960. TP = 1.0960 → 80 pip trade.",
+        title: "Why Price Moves: Supply, Demand, and Imbalance",
+        body: "Price moves from areas of imbalance — where one side (buyers or sellers) overwhelmed the other so fast that price couldn't fill all orders. These areas act like magnets. Price always comes back to fill those imbalances before continuing. This is the foundation of institutional trading.",
+        highlight: "Price seeks equilibrium. Imbalances always get filled.",
+        example: "A massive bull candle from $1.0800 to $1.0850 with no pullback = imbalance. Price will come back to that zone ($1.0800-$1.0825 range) before continuing up. That's your entry zone.",
       },
     ],
     keyRules: [
-      "Only BUY in an uptrend — never fight the trend",
-      "Enter on pullbacks to support, not after a big green candle",
-      "SL must be below the most recent Higher Low",
-      "Minimum R:R of 1:2 before entering",
-      "If price breaks the last HL, the trend may be over — reassess",
+      "Smart money controls 90% of volume — trade WITH them, not against them",
+      "Your stop loss creates liquidity that banks need to fill their orders",
+      "Price is engineered — stops get hunted before the real move happens",
+      "Trade during London/NY sessions for highest probability moves",
+      "Every imbalance in price will eventually be filled — use them as targets",
     ],
 
-    pair: "EURUSD",
-    pairLabel: "EUR/USD",
-    timeframe: "1H",
-    storyTitle: "EUR/USD Uptrend — Pullback to Support",
-    storyContext: "EUR/USD has been in a strong uptrend since last week. The pair made a new swing high at 1.0975 and has now pulled back to the 1.0870 zone — the area where buyers previously pushed price higher. A bullish engulfing candle has just closed above 1.0870.",
-    setupSignal: "Bullish engulfing at Higher Low (1.0870 support). Uptrend intact.",
-    correctDir: "BUY",
-    recommendedSL: 25,
+    pair:          "EURUSD",
+    pairLabel:     "EUR/USD",
+    timeframe:     "1H",
+    storyTitle:    "EUR/USD — Institutional Demand Zone Reaction",
+    storyContext:  "EUR/USD dropped into a demand zone at 1.0840 where smart money previously accumulated positions. The Asian session created equal lows just below 1.0840, baiting retail sellers. London open swept those lows (liquidity grab below 1.0840), then rejected sharply upward. The last candle is a strong bullish close back above 1.0840 — institutions just filled their buy orders.",
+    setupSignal:   "Liquidity sweep of Asian equal lows → bullish rejection → close above demand zone (1.0840).",
+    correctDir:    "BUY",
+    recommendedSL: 20,
     recommendedTP: 60,
-    analysisWin: "Perfect read. You identified the uptrend structure and bought the pullback at support with a 1:2+ R:R. This is the bread and butter of trend trading.",
-    analysisLoss: "The trend was up and you sold — or your SL was too tight. In a clear uptrend, the bias is always BUY on dips. Wait for pullbacks to key levels and enter with the trend.",
-    historyCandles: buildCandles(1.0800, [
-      { d:  1, body: 0.0032, wick: 0.0008 },
-      { d:  1, body: 0.0028, wick: 0.0006 },
-      { d: -1, body: 0.0014, wick: 0.0010 },
-      { d:  1, body: 0.0030, wick: 0.0007 },
-      { d:  1, body: 0.0025, wick: 0.0008 },
-      { d: -1, body: 0.0012, wick: 0.0009 },
-      { d:  1, body: 0.0038, wick: 0.0010 },
-      { d:  1, body: 0.0022, wick: 0.0006 },
-      { d:  1, body: 0.0028, wick: 0.0012 }, // swing high forms
+    analysisWin:   "Excellent institutional read. You identified the liquidity sweep (stop hunt) below equal lows, recognized it as a bank entry signal, and bought with the smart money. This is exactly how institutions operate — engineer a move to grab liquidity, then go the real direction.",
+    analysisLoss:  "The sweep below equal lows was a textbook liquidity grab — not a real breakout. Banks needed your stop loss to fill their buy orders. After the sweep, the bullish rejection close above demand was the signal to buy WITH the institutions, not sell against them.",
+    historyCandles: buildCandles(1.0900, [
+      { d: -1, body: 0.0018, wick: 0.0008 },
+      { d: -1, body: 0.0014, wick: 0.0010 }, // forming equal lows
+      { d:  1, body: 0.0010, wick: 0.0012 },
       { d: -1, body: 0.0016, wick: 0.0008 },
-      { d: -1, body: 0.0020, wick: 0.0009 }, // pullback
-      { d: -1, body: 0.0018, wick: 0.0010 },
-      { d: -1, body: 0.0014, wick: 0.0012 },
-      { d: -1, body: 0.0008, wick: 0.0014 }, // slowing at support
-      { d:  1, body: 0.0024, wick: 0.0006 }, // bullish engulfing ← ENTRY
+      { d: -1, body: 0.0012, wick: 0.0010 }, // second equal low (liquidity pool forming)
+      { d:  1, body: 0.0008, wick: 0.0014 },
+      { d: -1, body: 0.0010, wick: 0.0008 },
+      { d: -1, body: 0.0008, wick: 0.0012 }, // third equal low — pool is set
+      { d:  1, body: 0.0006, wick: 0.0010 },
+      { d: -1, body: 0.0006, wick: 0.0009 },
+      { d: -1, body: 0.0004, wick: 0.0008 },
+      { d: -1, body: 0.0018, wick: 0.0028, wickLow: 0.0028 }, // SWEEP — long wick below equal lows
+      { d:  1, body: 0.0014, wick: 0.0008 }, // rejection starts
+      { d:  1, body: 0.0020, wick: 0.0006 }, // strong close above demand
+      { d:  1, body: 0.0016, wick: 0.0008 }, // confirmation ← ENTRY
     ]),
     quiz: [
       {
-        prompt: "In the EUR/USD scenario above, what is the correct trade direction and why?",
+        prompt: "Price swept below equal lows then reversed sharply upward. What did smart money just do?",
         options: [
-          "SELL — because price just made 5 red candles in a row",
-          "BUY — because the overall trend is up and price is bouncing from support",
-          "Do nothing — the trend is unclear",
-          "SELL — because price is near a resistance level",
+          "Panicked and sold — the market was falling",
+          "Used the sweep to grab liquidity (retail stops), then executed their buy orders",
+          "This was a random move with no meaning",
+          "Retail traders pushed price down then changed direction",
         ],
         correctIndex: 1,
-        explanation: "The overall trend is clearly up (HH/HL structure). The pullback to support is a buying opportunity, not a sign of reversal. The bullish engulfing candle confirms buyers are stepping back in.",
+        explanation: "Banks engineered the move below equal lows to trigger retail stop losses — those stops became the banks' buy liquidity. After collecting those orders, banks executed their massive long positions and price reversed. Classic liquidity sweep.",
       },
       {
-        prompt: "Where should you place your Stop Loss in this uptrend pullback trade?",
+        prompt: "Why does price tend to sweep stop loss levels before reversing?",
         options: [
-          "Above the last swing high",
-          "At your entry price (breakeven)",
-          "Just below the most recent Higher Low (the pullback low)",
-          "200 pips below entry — give it room",
+          "It's random market noise",
+          "Retail traders collectively push price in the wrong direction",
+          "Banks need liquidity (retail stop orders) to fill their large institutional orders",
+          "Technical indicators are wrong",
         ],
         correctIndex: 2,
-        explanation: "In an uptrend, if price breaks below the last Higher Low, the uptrend structure is broken. SL goes just below that level. This keeps your loss small while giving the trade room to breathe.",
+        explanation: "Institutional orders are so large they can't be filled without massive liquidity. Stop loss clusters above highs and below lows provide that liquidity. Banks engineer moves to those levels, collect the stops, then reverse. It's intentional, not random.",
       },
       {
-        prompt: "What is the WRONG way to trade an uptrend?",
+        prompt: "Which session creates the most significant institutional moves?",
         options: [
-          "Buying on pullbacks to previous support",
-          "Waiting for a bullish confirmation candle before entering",
-          "Selling because you think the price is 'too high'",
-          "Setting TP at the next swing high",
+          "Asian session — highest volume",
+          "London and New York sessions — when major banks are active",
+          "Weekend sessions — less competition",
+          "All sessions are equally important",
         ],
-        correctIndex: 2,
-        explanation: "Price being 'high' in an uptrend doesn't mean it can't go higher. Never sell into a clear uptrend — you're fighting the dominant momentum. The trend is your friend.",
+        correctIndex: 1,
+        explanation: "London and New York sessions are when the largest banks are operating. The Asian session typically creates consolidation and liquidity pools that London then hunts before making the real directional move. Always be most active during London/NY overlap (8am-12pm EST).",
       },
     ],
   },
 
   // ══════════════════════════════════════════════════════════════════════════
-  // LEVEL 1 — Support Bounce
+  // LEVEL 1 — Market Structure: The Map of Price
   // ══════════════════════════════════════════════════════════════════════════
   {
-    id: 1,
-    icon: "🧱",
-    title: "Support Bounce",
-    subtitle: "The floor that keeps holding",
+    id:          1,
+    icon:        "🗺️",
+    title:       "Market Structure",
+    subtitle:    "The map that tells you where price is going",
+    xpReward:    150,
+    coachQuote:  "The market structure is your roadmap. A professional never takes a trade without knowing which direction the map points.",
+    coachAuthor: "Structure First, Always",
 
-    lessonEmoji: "🏗️",
+    lessonEmoji: "🗺️",
     willLearn: [
-      "How to identify a strong support level",
-      "What a valid support bounce looks like",
-      "Why 3+ touches make a level more reliable",
-      "How to confirm a bounce with candle patterns",
+      "The difference between BOS and CHoCH — and why it matters",
+      "How to identify the real trend using swing highs and lows",
+      "Why structure breaks are the highest-probability entry signals",
+      "How to avoid trading against the dominant trend",
+    ],
+    lessonSections: [
+      {
+        icon: "📊",
+        title: "Swing Highs & Swing Lows — The Building Blocks",
+        body: "Market structure is built from Swing Highs (SH) and Swing Lows (SL). An uptrend creates Higher Highs (HH) and Higher Lows (HL). A downtrend creates Lower Highs (LH) and Lower Lows (LL). This is the foundation of ALL price analysis — before any indicator or pattern.",
+        highlight: "HH + HL = Uptrend. LH + LL = Downtrend. Simple.",
+        example: "EUR/USD: SH at 1.0950 → SL at 1.0890 → SH at 1.0975 (HH) → SL at 1.0910 (HL). This is a textbook uptrend — every dip is a buy.",
+      },
+      {
+        icon: "💥",
+        title: "Break of Structure (BOS) — Trend Continuation",
+        body: "A Break of Structure (BOS) happens when price closes BEYOND the last swing high (in an uptrend) or last swing low (in a downtrend). BOS = the trend is continuing. This is a high-probability signal to trade in the direction of the break, on the pullback.",
+        highlight: "BOS = Trend continues. Trade the pullback after the break.",
+        example: "Uptrend stalls. Then price closes above the last SH at 1.0975 — BOS confirmed. Wait for a pullback to the broken level (now support) and BUY.",
+      },
+      {
+        icon: "🔄",
+        title: "Change of Character (CHoCH) — Trend Reversal Warning",
+        body: "A Change of Character (CHoCH) is the first sign a trend is reversing. In an uptrend, a CHoCH happens when price closes BELOW a recent swing low — breaking the HL structure for the first time. This signals a possible shift from bullish to bearish. Don't fight it — reassess.",
+        highlight: "CHoCH = First warning sign. Stop looking for buys.",
+        example: "Uptrend running with HH/HL. Then price closes BELOW the last HL (CHoCH). This is your signal: the uptrend may be over. Stop looking for buys until new structure confirms.",
+      },
+      {
+        icon: "🎯",
+        title: "How Professionals Use Structure",
+        body: "Pro traders identify structure on HIGHER timeframes (4H, Daily) first. Then they drop to LOWER timeframes (15m, 1H) to find their entry. They ONLY take trades in the direction of the higher timeframe structure. This filters 80% of losing trades.",
+        highlight: "Higher TF = Direction. Lower TF = Entry. Never trade against higher TF structure.",
+        example: "Daily chart shows HH/HL uptrend. Drop to 1H to find a BOS or a pullback to HL. Enter BUY there. The daily trend filters out all the bearish noise on the 1H.",
+      },
+    ],
+    keyRules: [
+      "Always identify the structure on a higher timeframe first",
+      "BOS = trade the pullback in the direction of the break",
+      "CHoCH = warning sign — reduce or close existing positions",
+      "Never trade against the dominant market structure",
+      "A valid trend requires at least 2 HH/HL (uptrend) or 2 LH/LL (downtrend)",
+    ],
+
+    pair:          "GBPUSD",
+    pairLabel:     "GBP/USD",
+    timeframe:     "1H",
+    storyTitle:    "GBP/USD — Break of Structure Pullback Entry",
+    storyContext:  "GBP/USD was in a downtrend (LH/LL) for 8 candles. Then a powerful bullish candle closed above the last Lower High at 1.2720 — a confirmed Break of Structure. Price has now pulled back to 1.2720 (the broken level, now acting as support). A bullish engulfing has just closed above 1.2725, confirming the BOS retest hold.",
+    setupSignal:   "BOS above last LH (1.2720). Pullback to broken resistance (now support). Bullish confirmation candle.",
+    correctDir:    "BUY",
+    recommendedSL: 25,
+    recommendedTP: 75,
+    analysisWin:   "Perfect structural read. You identified the BOS (downtrend reversed), waited for the pullback to the broken level, and entered with bullish confirmation. This is the highest-probability entry method in structure trading — trade the retest of the BOS level.",
+    analysisLoss:  "The BOS above 1.2720 changed the bias from bearish to bullish. Selling after a confirmed BOS means you're fighting a trend change. Always reassess direction after a BOS — in this case, it was time to look for BUYS, not sells.",
+    historyCandles: buildCandles(1.2800, [
+      { d: -1, body: 0.0022, wick: 0.0010 },
+      { d:  1, body: 0.0010, wick: 0.0012 }, // lower high forms
+      { d: -1, body: 0.0028, wick: 0.0008 },
+      { d: -1, body: 0.0018, wick: 0.0010 },
+      { d:  1, body: 0.0008, wick: 0.0014 }, // lower high forms again
+      { d: -1, body: 0.0024, wick: 0.0009 },
+      { d: -1, body: 0.0016, wick: 0.0008 },
+      { d:  1, body: 0.0006, wick: 0.0010 },
+      { d: -1, body: 0.0012, wick: 0.0008 }, // lower low
+      { d:  1, body: 0.0010, wick: 0.0010 },
+      { d:  1, body: 0.0038, wick: 0.0008 }, // BOS CANDLE — strong bull close above LH
+      { d: -1, body: 0.0014, wick: 0.0008 }, // pullback starts
+      { d: -1, body: 0.0010, wick: 0.0012 }, // approaching BOS level
+      { d: -1, body: 0.0006, wick: 0.0016 }, // testing BOS level as support
+      { d:  1, body: 0.0022, wick: 0.0006 }, // bullish confirmation ← ENTRY
+    ]),
+    quiz: [
+      {
+        prompt: "Price was in a downtrend (LH/LL) then closed above the last LH. What is this called and what does it mean?",
+        options: [
+          "Change of Character (CHoCH) — the trend may be reversing to bullish",
+          "Break of Structure (BOS) — the downtrend is confirmed to continue",
+          "A fakeout — ignore it and continue selling",
+          "Resistance rejection — sell immediately",
+        ],
+        correctIndex: 0,
+        explanation: "In a downtrend, the first close above a Lower High is a Change of Character (CHoCH) — it's the market's first signal that the bearish trend may be ending. However, after confirmation (another BOS higher), we call it a BOS and trade the bullish bias.",
+      },
+      {
+        prompt: "After a BOS above a previous resistance level, price pulls back to that level. What should you look for?",
+        options: [
+          "Sell — price is returning to resistance",
+          "A bullish confirmation candle to enter BUY — old resistance is now support",
+          "Wait for price to break below the level before deciding",
+          "Close all positions — reversal incoming",
+        ],
+        correctIndex: 1,
+        explanation: "After a BOS, the broken resistance flips to support. Price pulling back to it is the ideal entry zone for a BUY. Wait for a bullish confirmation candle (engulfing, rejection wick) at that level to confirm smart money is defending it before entering.",
+      },
+      {
+        prompt: "A professional trader's first step before entering any trade is to:",
+        options: [
+          "Check RSI and MACD on the entry timeframe",
+          "Identify the market structure direction on a higher timeframe",
+          "Look for a candle pattern they recognize",
+          "Calculate the R:R ratio",
+        ],
+        correctIndex: 1,
+        explanation: "Structure first, always. Before any indicator, pattern, or trade, identify the direction of the higher timeframe market structure. This single filter eliminates most losing trades. You should never enter a trade without knowing what the higher TF structure dictates.",
+      },
+    ],
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // LEVEL 2 — Liquidity: The Hunt
+  // ══════════════════════════════════════════════════════════════════════════
+  {
+    id:          2,
+    icon:        "🎣",
+    title:       "Liquidity & The Hunt",
+    subtitle:    "When retail thinks breakout, smart money sees lunch",
+    xpReward:    200,
+    coachQuote:  "When retail sees a breakout, smart money sees an all-you-can-eat buffet of stop losses. Learn to see what they see.",
+    coachAuthor: "Liquidity Is Everything",
+
+    lessonEmoji: "🎣",
+    willLearn: [
+      "What liquidity pools are and where they form",
+      "How to identify equal highs/lows (the #1 liquidity magnet)",
+      "What a stop hunt looks like on a chart",
+      "How to trade AFTER the hunt, not before it",
+    ],
+    lessonSections: [
+      {
+        icon: "💧",
+        title: "Where Liquidity Pools Form",
+        body: "Retail traders are predictable. They place stop losses in the same places every time: above swing highs (buy stops) and below swing lows (sell stops). When many traders cluster stops at the same level, that creates a liquidity pool. Equal highs (two or more highs at the same level) are the most obvious liquidity magnet.",
+        highlight: "Equal highs = buy stops above. Equal lows = sell stops below. Banks see these clearly.",
+        example: "Three equal highs at 1.2850. Hundreds of retail traders placed stop losses just above 1.2850. Banks push price above it, collect those stops, then reverse. Retail gets stopped out buying the 'breakout.'",
+      },
+      {
+        icon: "🎯",
+        title: "The Stop Hunt Pattern",
+        body: "A stop hunt (or liquidity sweep) is when price briefly pierces a key level — just enough to trigger stops — then rapidly reverses. The tell: a long wick through the level with price closing back below/above it. The wick IS the hunt. After a sweep, the real move begins.",
+        highlight: "Long wick through a key level + fast reversal = stop hunt. Trade the reversal.",
+        example: "Price has equal highs at 2,350 gold. A candle pushes above to 2,358 (sweeping stops) then closes at 2,342. That 16-point wick above = stop hunt complete. SELL the reversal.",
+      },
+      {
+        icon: "🔍",
+        title: "Buy-Side vs Sell-Side Liquidity",
+        body: "Buy-side liquidity sits ABOVE the market (retail buy stops above highs). Sell-side liquidity sits BELOW the market (retail sell stops below lows). When institutions want to sell, they first push price UP to sweep buy-side liquidity (their sell orders need buy orders to fill against). Then they push down.",
+        highlight: "Banks sweep buy-side to sell. They sweep sell-side to buy. It's always the opposite of what retail expects.",
+        example: "Banks want to SELL. They push price up to sweep the buy-side liquidity above equal highs. Now they have buyers for their massive sell orders. Price then falls hard. Retail got tricked into buying the top.",
+      },
+      {
+        icon: "⏰",
+        title: "How to Trade After the Hunt",
+        body: "NEVER chase the sweep. Wait for the candle that swept the liquidity to CLOSE and confirm rejection. Then enter on the NEXT candle in the reversal direction with a stop loss above/below the wick (the sweep high/low). This gives you the tightest stop and biggest R:R.",
+        highlight: "Wait for the sweep candle to CLOSE. Entry is on the next candle, not during the hunt.",
+        example: "Sweep above 1.2850. Candle closes at 1.2838 (rejection confirmed). Next candle opens — SELL with stop above the wick at 1.2858. Entry 1.2838, SL 1.2858, TP 1.2760 = 1:4 R:R.",
+      },
+    ],
+    keyRules: [
+      "Equal highs/lows are the #1 liquidity target — expect a sweep",
+      "A long wick through a level that closes back = stop hunt complete",
+      "Wait for the sweep candle to CLOSE before entering",
+      "Entry is with the reversal — stop above/below the wick",
+      "The bigger the equal high/low cluster, the stronger the post-sweep move",
+    ],
+
+    pair:          "XAUUSD",
+    pairLabel:     "XAU/USD",
+    timeframe:     "1H",
+    storyTitle:    "Gold — Equal Highs Sweep & Reversal",
+    storyContext:  "XAU/USD formed equal highs at $2,368 over 3 separate pushes — a massive liquidity pool of retail buy stops. During the London session, a candle pushed above $2,368 to $2,384 (sweeping all the stops) then violently rejected and closed at $2,351 — a 33-point sweep wick. Smart money just collected all the buy stops and sold into them. The momentum is now clearly bearish.",
+    setupSignal:   "Three equal highs swept ($2,368). Long upper wick to $2,384, closes at $2,351. Institutional sell after liquidity grab.",
+    correctDir:    "SELL",
+    recommendedSL: 40,
+    recommendedTP: 120,
+    analysisWin:   "Excellent liquidity read. You identified the equal highs as a stop hunt target, waited for the sweep and rejection, then sold with the institutions. The 33-point wick was a textbook sign of smart money collecting retail stops before reversing. This setup consistently provides 1:3+ R:R.",
+    analysisLoss:  "The push above $2,368 was a stop hunt — NOT a real breakout. The violent close back below the level with a 33-point wick tells you institutions swept the liquidity and immediately reversed. Buying after a sweep wick means you're buying INTO where banks just sold. Trade the reversal, not the sweep.",
+    historyCandles: buildCandles(2310, [
+      { d:  1, body: 12, wick: 5  },
+      { d:  1, body: 18, wick: 6  },
+      { d: -1, body: 8,  wick: 10 },
+      { d:  1, body: 14, wick: 6  },
+      { d:  1, body: 10, wick: 18, wickLow: 3 }, // first touch of equal high area (long wick)
+      { d: -1, body: 12, wick: 5  },
+      { d: -1, body: 8,  wick: 7  },
+      { d:  1, body: 16, wick: 4  },
+      { d:  1, body: 8,  wick: 20, wickLow: 3 }, // second equal high (long wick again)
+      { d: -1, body: 10, wick: 6  },
+      { d:  1, body: 14, wick: 5  },
+      { d:  1, body: 6,  wick: 4  },
+      { d:  1, body: 4,  wick: 6  }, // approaching equal highs again
+      { d:  1, body: 4,  wick: 34, wickLow: 4 }, // SWEEP CANDLE — massive wick above equal highs, closes below
+      { d: -1, body: 10, wick: 5  }, // reversal begins ← ENTRY
+    ]),
+    quiz: [
+      {
+        prompt: "Gold has three equal highs at $2,368. A candle pushes to $2,384 then closes at $2,351. What happened?",
+        options: [
+          "A genuine bullish breakout — buy immediately",
+          "A liquidity sweep — banks collected buy stops above $2,368 and reversed",
+          "Random volatility — ignore and wait",
+          "A support test — price will go higher",
+        ],
+        correctIndex: 1,
+        explanation: "This is a textbook liquidity sweep. The equal highs had massive buy stop clusters. Banks pushed price above to collect those stops (their sell orders need buyers). The violent close back below proves rejection. The real direction is DOWN — banks just sold into all that retail buying pressure.",
+      },
+      {
+        prompt: "After a stop hunt above equal highs, where should your stop loss be?",
+        options: [
+          "Below the recent swing low",
+          "50 pips from entry — fixed",
+          "Above the sweep wick (the high of the hunting candle)",
+          "At breakeven as soon as possible",
+        ],
+        correctIndex: 2,
+        explanation: "Your SL goes above the wick of the sweep candle. If price returns above that level, the stop hunt is invalid and the move may continue higher. The sweep wick gives you a precise, logical SL placement with a very tight risk — often creating 1:3 to 1:5 R:R trades.",
+      },
+      {
+        prompt: "Banks want to SELL a large position. What do they do first?",
+        options: [
+          "Post news that the market is going down",
+          "Sell immediately at the current price",
+          "Push price UP to sweep buy-side liquidity so they have buyers for their sell orders",
+          "Wait for retail traders to sell first",
+        ],
+        correctIndex: 2,
+        explanation: "To sell billions of dollars, banks need an equal amount of buyers. They find them by pushing price into buy-stop clusters (above equal highs or swing highs). Those triggered buy orders are what banks sell against. That's why price sweeps highs before reversing down — it's a deliberate collection of buying liquidity.",
+      },
+    ],
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // LEVEL 3 — Smart Money Concepts: Order Blocks
+  // ══════════════════════════════════════════════════════════════════════════
+  {
+    id:          3,
+    icon:        "🧱",
+    title:       "Smart Money Concepts",
+    subtitle:    "Order blocks — a bank's footprint on the chart",
+    xpReward:    250,
+    coachQuote:  "An order block is where an institution left their fingerprints. When price returns, they come back to reload — and you can ride with them.",
+    coachAuthor: "Following Institutional Footprints",
+
+    lessonEmoji: "🧱",
+    willLearn: [
+      "What an order block is and why price respects them",
+      "How to identify valid bullish and bearish order blocks",
+      "What a Fair Value Gap (FVG/Imbalance) is",
+      "How to combine order blocks with structure for high-probability entries",
     ],
     lessonSections: [
       {
         icon: "🧱",
-        title: "What Makes Support Strong?",
-        body: "The more times a support level is tested and holds, the stronger it becomes. Each bounce 'proves' that buyers defend that price level aggressively. Three touches of the same zone turn it into a highly reliable support.",
-        highlight: "3+ bounces from the same level = Very strong support",
-        example: "GBP/USD bounces from 1.2650 three times over two weeks. That level has proven its strength.",
+        title: "What is an Order Block?",
+        body: "An order block (OB) is the last candle (or cluster of candles) BEFORE a significant move away from a price area. It represents where an institution placed a massive order. Because banks spread their orders over time, when price returns to that zone, they fill more of their remaining orders — causing price to respect and reverse from it.",
+        highlight: "Order block = last candle(s) before a strong impulse move. Price returns to it.",
+        example: "EUR/USD had a cluster of ranging candles, then exploded upward 80 pips. The last bearish candle before that explosion = bullish order block. When price pulls back to it, BUY.",
       },
       {
-        icon: "🕯️",
-        title: "Confirming the Bounce",
-        body: "Don't enter the moment price touches support. WAIT for a confirmation candle — a bullish close ABOVE the support level. A hammer, doji, or bullish engulfing candle at support is your signal. This filters out fakeouts.",
-        highlight: "Wait for the candle to CLOSE before entering",
-        example: "Price wicks down to 1.2650, then closes back above 1.2660. That close is your confirmation to BUY.",
+        icon: "📈",
+        title: "Bullish vs Bearish Order Blocks",
+        body: "A BULLISH order block is the last bearish (red) candle before a bullish (upward) impulse. A BEARISH order block is the last bullish (green) candle before a bearish (downward) impulse. The key: the move that follows must be SIGNIFICANT — at least 3x the size of the OB candle to be valid.",
+        highlight: "Bullish OB = last red candle before a strong up move. Bearish OB = last green before down.",
+        example: "Three doji candles, then a red candle, then price rockets up 100 pips. The red candle zone = bullish OB. When price retraces to that candle's price range, it's a buy zone.",
       },
       {
-        icon: "🎯",
-        title: "Stop Loss Placement",
-        body: "Place your stop loss BELOW the support level — not right at it. Give it a buffer of 10-15 pips so normal noise doesn't stop you out. If price breaks and closes BELOW support, the level has failed and you should exit.",
-        highlight: "SL = Below support level (plus a buffer)",
-        example: "Support at 1.2650. Stop Loss at 1.2630 — 20 pips below the support zone.",
+        icon: "🕳️",
+        title: "Fair Value Gap (FVG) — The Imbalance",
+        body: "A Fair Value Gap (also called an imbalance or inefficiency) is a 3-candle pattern where the wicks of the 1st and 3rd candles DON'T overlap — leaving a gap that price never traded through. This gap represents an imbalance between buyers and sellers. Price ALWAYS comes back to fill it before continuing.",
+        highlight: "FVG = 3 candles where wick 1 and wick 3 don't meet. Price fills it before continuing.",
+        example: "Candle 1 closes at 1.0850. Candle 2 is a massive bull (1.0850→1.0930). Candle 3 opens at 1.0920. The gap from 1.0850 to 1.0920 (where candle 2 was) = FVG. Price will return to 1.0850-1.0920 before going higher.",
       },
-      {
-        icon: "📐",
-        title: "Setting Take Profit",
-        body: "Target the next resistance level above entry. This is typically the last swing high before price pulled back to this support. Aim for at least 1:2 Risk:Reward.",
-        highlight: "TP = Next significant resistance above entry",
-        example: "Entry 1.2670, next resistance 1.2780. TP = 1.2780 → 110 pip target vs 40 pip risk = 1:2.75 R:R.",
-      },
-    ],
-    keyRules: [
-      "Never trade the first touch of support — wait for 2-3 touches to confirm",
-      "Always wait for a bullish confirmation candle before buying",
-      "Stop loss goes BELOW support, not at it",
-      "More bounces from a level = stronger signal",
-      "Support fails when price CLOSES below it — not just wicks below",
-    ],
-
-    pair: "GBPUSD",
-    pairLabel: "GBP/USD",
-    timeframe: "4H",
-    storyTitle: "GBP/USD — Triple Support Bounce",
-    storyContext: "GBP/USD has tested the 1.2640 area three times over the past week. Each time, buyers stepped in aggressively and pushed price higher. Price has pulled back to this zone once again. The last candle is a hammer with a long lower wick, closing near its highs just above 1.2640.",
-    setupSignal: "Third bounce from 1.2640 support. Hammer candle confirming buyer presence.",
-    correctDir: "BUY",
-    recommendedSL: 25,
-    recommendedTP: 70,
-    analysisWin: "Excellent trade. You recognized the repeated support bounce and waited for candle confirmation. Multiple touches of support make this level extremely reliable for long entries.",
-    analysisLoss: "This setup had 3 confirmed bounces from the same level — one of the highest-probability setups in trading. Review the bounce pattern and the hammer confirmation candle.",
-    historyCandles: buildCandles(1.2720, [
-      { d:  1, body: 0.0018, wick: 0.0008 },
-      { d: -1, body: 0.0024, wick: 0.0010 }, // down to support
-      { d: -1, body: 0.0020, wick: 0.0015 },
-      { d: -1, body: 0.0010, wick: 0.0020 }, // first touch support
-      { d:  1, body: 0.0032, wick: 0.0008 }, // first bounce
-      { d:  1, body: 0.0028, wick: 0.0007 },
-      { d:  1, body: 0.0024, wick: 0.0009 },
-      { d: -1, body: 0.0035, wick: 0.0012 }, // pullback to support
-      { d: -1, body: 0.0025, wick: 0.0018 },
-      { d: -1, body: 0.0008, wick: 0.0022 }, // second touch support
-      { d:  1, body: 0.0030, wick: 0.0009 }, // second bounce
-      { d:  1, body: 0.0022, wick: 0.0008 },
-      { d: -1, body: 0.0028, wick: 0.0010 }, // third approach
-      { d: -1, body: 0.0018, wick: 0.0012 },
-      { d:  1, body: 0.0016, wick: 0.0025 }, // hammer at support ← ENTRY
-    ]),
-    quiz: [
-      {
-        prompt: "GBP/USD has bounced 3 times from 1.2640. What does this tell you?",
-        options: [
-          "The level is weak and will break soon",
-          "Buyers are consistently defending 1.2640 — it's a strong support",
-          "You should sell because price keeps returning to this level",
-          "Three bounces means the next move will be down",
-        ],
-        correctIndex: 1,
-        explanation: "Three bounces from the same level prove that buyers are willing to buy aggressively at that price. More touches = stronger support. This is a high-probability buy zone.",
-      },
-      {
-        prompt: "A hammer candle appears at support. What is the BEST action?",
-        options: [
-          "Sell immediately — the hammer means bearish reversal",
-          "Wait for the NEXT candle to confirm before entering",
-          "Buy immediately when you see the hammer forming",
-          "Ignore candle patterns and enter randomly",
-        ],
-        correctIndex: 1,
-        explanation: "While a hammer is a bullish signal, you should wait for the candle to fully CLOSE before acting. Entering on an unfinished candle is risky — price could still move against you before it closes.",
-      },
-      {
-        prompt: "Where is the WORST place to set your stop loss on this support bounce?",
-        options: [
-          "20 pips below the 1.2640 support level",
-          "Just inside the support level at 1.2645",
-          "Below the entire support zone plus a buffer",
-          "At the previous swing low",
-        ],
-        correctIndex: 1,
-        explanation: "Placing SL inside or right at the support level means normal price noise will stop you out. Always give at least 10-15 pips buffer BELOW the support zone. Tight SLs on support trades cause unnecessary losses.",
-      },
-    ],
-  },
-
-  // ══════════════════════════════════════════════════════════════════════════
-  // LEVEL 2 — Resistance Rejection
-  // ══════════════════════════════════════════════════════════════════════════
-  {
-    id: 2,
-    icon: "⬇️",
-    title: "Resistance Rejection",
-    subtitle: "Read the ceiling and sell the rejection",
-
-    lessonEmoji: "🏰",
-    willLearn: [
-      "What a resistance rejection looks like on a chart",
-      "Why upper wicks signal seller pressure",
-      "How to use bearish engulfing candles as entry signals",
-      "How to set SL above resistance and TP at support",
-    ],
-    lessonSections: [
-      {
-        icon: "🏰",
-        title: "Understanding Resistance Rejections",
-        body: "When price approaches a resistance level, sellers step in aggressively and push price back down. This creates candles with long UPPER WICKS — price tried to break above but got rejected. Multiple rejections from the same ceiling create a very reliable resistance zone.",
-        highlight: "Long upper wicks at resistance = strong seller pressure",
-        example: "Gold reaches $2,350 three times. Each time it's rejected with a long upper wick. $2,350 is strong resistance.",
-      },
-      {
-        icon: "🕯️",
-        title: "Bearish Confirmation Candles",
-        body: "Before selling at resistance, wait for a bearish confirmation candle. The best signals are: (1) Bearish Engulfing — a big red candle that fully covers the previous green candle. (2) Shooting Star — long upper wick, small body, closed near its low. Both signal that sellers have taken control.",
-        highlight: "Bearish Engulfing or Shooting Star at resistance = SELL signal",
-        example: "Price hits resistance at $2,350. Next candle opens at $2,348 and closes at $2,318 — a bearish engulfing. SELL.",
-      },
-      {
-        icon: "🛑",
-        title: "Stop Loss Above Resistance",
-        body: "Your SL goes ABOVE the resistance level — not right at it. If price breaks AND closes above resistance, the level has flipped and you should be out. Give it a buffer of 10-20 points so you don't get stopped by noise before the move happens.",
-        highlight: "SL = Above the resistance zone + buffer",
-        example: "Resistance at $2,350. SL at $2,370 — 20 points above the zone.",
-      },
-      {
-        icon: "📉",
-        title: "Take Profit at Support",
-        body: "Target the next significant support level below entry. This is typically the last swing low or a clear price floor. Look for at least 1:2 Risk:Reward before entering the trade.",
-        highlight: "TP = Next major support below your entry",
-        example: "Sell from $2,335, next support at $2,285. TP = $2,285 → 50 point profit vs 35 point risk.",
-      },
-    ],
-    keyRules: [
-      "Wait for a bearish confirmation candle before selling at resistance",
-      "SL goes ABOVE resistance — not at it",
-      "Long upper wicks = sellers are rejecting higher prices",
-      "Multiple rejections from same level = stronger resistance",
-      "If price closes ABOVE resistance, exit immediately — the level failed",
-    ],
-
-    pair: "XAUUSD",
-    pairLabel: "XAU/USD",
-    timeframe: "1H",
-    storyTitle: "Gold — Triple Resistance Rejection",
-    storyContext: "XAU/USD (Gold) has made three attempts to break above the $2,368 zone in the past 12 hours. Each attempt was rejected with a long upper wick. The latest candle is a bearish engulfing — opening above $2,360 and closing at $2,342. Sellers are clearly defending this zone. The 4H trend is bearish.",
-    setupSignal: "Bearish engulfing at triple resistance ($2,368). 4H downtrend intact.",
-    correctDir: "SELL",
-    recommendedSL: 30,
-    recommendedTP: 80,
-    analysisWin: "Excellent. You identified the triple resistance rejection and waited for bearish confirmation before selling. Selling into established resistance with multiple rejections is one of the highest-probability setups.",
-    analysisLoss: "Gold had 3 clear rejections from $2,368 and a bearish engulfing candle — a textbook SELL setup. Buying into resistance that has been rejected multiple times goes against the market structure.",
-    historyCandles: buildCandles(2290, [
-      { d:  1, body: 8,  wick: 3  },
-      { d:  1, body: 12, wick: 4  },
-      { d:  1, body: 10, wick: 5  },
-      { d:  1, body: 6,  wick: 15 }, // first rejection (long upper wick)
-      { d: -1, body: 14, wick: 6  },
-      { d: -1, body: 10, wick: 5  },
-      { d:  1, body: 16, wick: 4  },
-      { d:  1, body: 12, wick: 18 }, // second rejection (very long upper wick)
-      { d: -1, body: 18, wick: 8  },
-      { d: -1, body: 8,  wick: 5  },
-      { d:  1, body: 14, wick: 5  },
-      { d:  1, body: 8,  wick: 20 }, // third rejection
-      { d:  1, body: 4,  wick: 24 }, // another rejection (shooting star)
-      { d: -1, body: 22, wick: 4  }, // bearish engulfing ← ENTRY
-      { d: -1, body: 6,  wick: 8  },
-    ]),
-    quiz: [
-      {
-        prompt: "Gold has been rejected 3 times from $2,368 with long upper wicks. What does this pattern signal?",
-        options: [
-          "Buyers are very strong and will break above $2,368 soon",
-          "Sellers are defending $2,368 aggressively — strong resistance",
-          "The chart is indecisive — no trade should be taken",
-          "This is a support level, not resistance",
-        ],
-        correctIndex: 1,
-        explanation: "Three rejections with long upper wicks at the same price level is clear evidence of seller strength. Each rejection proves that sellers absorb every attempt to break higher. This is strong resistance.",
-      },
-      {
-        prompt: "After the third resistance rejection, you see a bearish engulfing candle. What does it mean?",
-        options: [
-          "Buy immediately — a big move is coming",
-          "Sellers have taken control — this is a high-probability SELL signal",
-          "Wait another 5 candles before deciding",
-          "The engulfing candle means the resistance broke",
-        ],
-        correctIndex: 1,
-        explanation: "A bearish engulfing candle at resistance means the sellers completely overwhelmed the buyers in that period. Combined with three prior rejections, this is a strong signal to SELL with SL above the resistance zone.",
-      },
-      {
-        prompt: "Where should your Take Profit be placed when selling from resistance?",
-        options: [
-          "200 pips below for maximum profit",
-          "Right at your entry price",
-          "At the next significant support level below entry",
-          "Above the resistance — because price will go higher",
-        ],
-        correctIndex: 2,
-        explanation: "TP goes at the next logical support level. This is where buyers are likely to step in and stop the decline. It gives you a realistic, achievable target while ensuring a good Risk:Reward ratio.",
-      },
-    ],
-  },
-
-  // ══════════════════════════════════════════════════════════════════════════
-  // LEVEL 3 — Range Breakout
-  // ══════════════════════════════════════════════════════════════════════════
-  {
-    id: 3,
-    icon: "💥",
-    title: "Breakout Trading",
-    subtitle: "Catch the move when the cage breaks",
-
-    lessonEmoji: "🚀",
-    willLearn: [
-      "What a price range (consolidation) looks like",
-      "How to identify a valid breakout vs a fakeout",
-      "Why volume and candle size confirm breakouts",
-      "How to trade the breakout retest for safer entry",
-    ],
-    lessonSections: [
-      {
-        icon: "📦",
-        title: "What is a Range / Consolidation?",
-        body: "Sometimes price gets 'stuck' between a floor (support) and a ceiling (resistance) for multiple candles. This is called consolidation or a range. Price is gathering energy before its next big move. The longer the range, the bigger the breakout usually is.",
-        highlight: "Long consolidation = Energy building for a big move",
-        example: "EUR/USD bounces between 1.0820 and 1.0880 for 10 candles. When it breaks, expect a significant move.",
-      },
-      {
-        icon: "💥",
-        title: "Identifying a Valid Breakout",
-        body: "A valid breakout has: (1) Price CLOSING outside the range — not just wicking through. (2) The breakout candle is significantly larger than recent candles. (3) If it's an upside breakout, the candle is strongly bullish. AVOID entering on small, weak breakout candles.",
-        highlight: "Breakout = Candle CLOSES outside the range + strong body",
-        example: "Price ranges between 1.0820–1.0880. A large bull candle closes at 1.0912 — that's a valid upside breakout.",
-      },
-      {
-        icon: "🎯",
-        title: "The Retest Entry",
-        body: "After breaking out, price often 'retests' the broken level (old resistance becomes support). This retest is a second chance to enter at a better price with less risk. A bullish retest closes ABOVE the old resistance — that's your confirmation to BUY.",
-        highlight: "Broken resistance → becomes support on retest",
-        example: "Price breaks above 1.0880 resistance, pulls back to 1.0880, and a green candle closes at 1.0892. BUY the retest.",
-      },
-      {
-        icon: "⚠️",
-        title: "Fakeout vs Real Breakout",
-        body: "A fakeout is when price briefly breaks out but quickly reverses back inside the range. Signs of a fakeout: very small candle body, lots of wick, price snaps back fast. Protect yourself by waiting for the candle to fully close before entering.",
-        highlight: "Small wick break = Fakeout risk. Big body close = Real break.",
-        example: "Price wicks above 1.0880 but closes at 1.0872 (inside the range). That's a fakeout — don't trade it.",
-      },
-    ],
-    keyRules: [
-      "Only enter when price CLOSES outside the range — never on a wick",
-      "The bigger the breakout candle body, the stronger the move",
-      "Retest entries are safer and give better Risk:Reward",
-      "Set SL inside the range — if it goes back in, the breakout failed",
-      "The direction of the trend before the range usually predicts the breakout direction",
-    ],
-
-    pair: "USDJPY",
-    pairLabel: "USD/JPY",
-    timeframe: "4H",
-    storyTitle: "USD/JPY — Upside Breakout from Range",
-    storyContext: "USD/JPY has been ranging between 151.20 and 152.80 for 9 candles, building energy. The overall trend before this range was bullish. A massive bull candle just closed at 153.45 — breaking above the 152.80 resistance with a strong body. Price is now retesting the old resistance as support.",
-    setupSignal: "Strong bull candle closes above 152.80 range resistance. Bullish trend context. Retest forming.",
-    correctDir: "BUY",
-    recommendedSL: 40,
-    recommendedTP: 120,
-    analysisWin: "Great trade. You recognized the consolidation → breakout pattern and entered in the direction of the prior trend. The strong close above resistance confirmed the breakout validity.",
-    analysisLoss: "The chart showed a clear range break to the upside with a big bull candle. Selling a confirmed upside breakout is countertrend trading. Always trade in the direction of the breakout, especially when the prior trend supports it.",
-    historyCandles: buildCandles(150.80, [
-      { d:  1, body: 0.30, wick: 0.12 },
-      { d:  1, body: 0.25, wick: 0.10 },
-      { d: -1, body: 0.15, wick: 0.12 }, // ranging starts
-      { d:  1, body: 0.18, wick: 0.15 },
-      { d: -1, body: 0.12, wick: 0.18 },
-      { d:  1, body: 0.10, wick: 0.20 },
-      { d: -1, body: 0.08, wick: 0.15 },
-      { d:  1, body: 0.14, wick: 0.16 },
-      { d: -1, body: 0.10, wick: 0.18 },
-      { d:  1, body: 0.12, wick: 0.14 },
-      { d: -1, body: 0.08, wick: 0.16 },
-      { d:  1, body: 0.10, wick: 0.12 },
-      { d: -1, body: 0.06, wick: 0.14 },
-      { d:  1, body: 0.65, wick: 0.08 }, // BREAKOUT candle — big bull
-      { d: -1, body: 0.12, wick: 0.10 }, // retest of old resistance
-    ]),
-    quiz: [
-      {
-        prompt: "After a 9-candle range, a massive bull candle closes above resistance. What has happened?",
-        options: [
-          "A fakeout — price will immediately reverse",
-          "A valid breakout — buyers broke the resistance with force",
-          "Price is ranging — wait for more candles",
-          "This is a SELL signal because price went up too fast",
-        ],
-        correctIndex: 1,
-        explanation: "A large bullish candle that CLOSES significantly above resistance, after a period of consolidation, is a textbook valid breakout. The strength of the candle body confirms buyer momentum.",
-      },
-      {
-        prompt: "After the USD/JPY breakout, price pulls back to the broken resistance. This is called a ___.",
-        options: ["Reversal", "Fakeout", "Retest", "Double Top"],
-        correctIndex: 2,
-        explanation: "After a breakout, price often returns to test the broken level. Old resistance becomes new support. This 'retest' is actually a second entry opportunity with lower risk and better position.",
-      },
-      {
-        prompt: "The prior trend before the USD/JPY range was bullish. How does this affect the breakout direction?",
-        options: [
-          "It means the breakout will go DOWN — trend is exhausted",
-          "It doesn't matter — ranges are always unpredictable",
-          "It gives higher probability to an UPSIDE breakout",
-          "The trend direction is irrelevant to breakout trading",
-        ],
-        correctIndex: 2,
-        explanation: "The trend before a consolidation usually continues after the range resolves. A bullish prior trend + upside breakout gives the highest probability setup. Always note the context of where the range forms.",
-      },
-    ],
-  },
-
-  // ══════════════════════════════════════════════════════════════════════════
-  // LEVEL 4 — Downtrend Pullback
-  // ══════════════════════════════════════════════════════════════════════════
-  {
-    id: 4,
-    icon: "📉",
-    title: "Downtrend Pullback",
-    subtitle: "Sell the rally in a falling market",
-
-    lessonEmoji: "🐻",
-    willLearn: [
-      "How to identify a downtrend (LH/LL structure)",
-      "What a pullback looks like in a downtrend",
-      "Where to enter SELL trades for maximum probability",
-      "How to avoid the 'catching a falling knife' trap",
-    ],
-    lessonSections: [
-      {
-        icon: "📉",
-        title: "Downtrend Structure",
-        body: "A downtrend is the mirror image of an uptrend: price makes Lower Highs (LH) and Lower Lows (LL). Each rally attempt fails lower than the last. Each new low is lower than the previous low. Sellers are in control.",
-        highlight: "Lower Highs + Lower Lows = Healthy Downtrend",
-        example: "EUR/USD swings: High 1.0920 → Low 1.0840 → High 1.0898 (LH) → Low 1.0808 (LL). Downtrend confirmed.",
-      },
-      {
-        icon: "🎯",
-        title: "Where to Sell",
-        body: "In a downtrend, the best SELL entries are when price RALLIES up to a previous support level that is now acting as resistance. This is the 'flip' — old support becomes new resistance. Price comes up to retest it, fails, and continues lower.",
-        highlight: "Enter SELL at the retest of old support (now resistance)",
-        example: "Price breaks below 1.0840 support. It rallies back to test 1.0840. Bearish rejection candle forms. SELL.",
-      },
-      {
-        icon: "🛑",
-        title: "Stop Loss in a Downtrend",
-        body: "Your SL goes ABOVE the most recent Lower High. If price breaks above that LH, the downtrend structure is damaged. You exit. Give it a buffer of 10-15 pips above the swing high.",
-        highlight: "SL = Above the most recent Lower High",
-        example: "Last LH formed at 1.0898. Set SL at 1.0915 — safely above the Lower High.",
-      },
-      {
-        icon: "⚠️",
-        title: "Never Buy Into a Downtrend",
-        body: "Many beginners see a pullback in a downtrend and think 'great discount — I'll buy here!' This is the biggest mistake. A pullback in a downtrend is a SELL opportunity, not a BUY. The dominant sellers will push price lower again.",
-        highlight: "Rallies in a downtrend = Sell opportunities, NOT buy dips",
-        example: "If you buy into a downtrend, you're fighting thousands of sellers. The trend always wins eventually.",
-      },
-    ],
-    keyRules: [
-      "Only SELL in a downtrend — never fight the trend",
-      "Enter SELL on rallies to previous support (now resistance)",
-      "SL goes ABOVE the most recent Lower High",
-      "Bearish engulfing or shooting star at resistance confirms entry",
-      "If price makes a new Higher High, the downtrend may be over — reassess",
-    ],
-
-    pair: "EURUSD",
-    pairLabel: "EUR/USD",
-    timeframe: "1H",
-    storyTitle: "EUR/USD — Downtrend Pullback to Resistance",
-    storyContext: "EUR/USD has been in a clear downtrend for 3 days, printing Lower Highs and Lower Lows. The pair broke below the 1.0840 key support two days ago. Price has now rallied back to 1.0838 — right at the old support level (now acting as resistance). A shooting star candle has just closed at this level.",
-    setupSignal: "Rally to flipped resistance (1.0838). Shooting star confirmation. Downtrend intact with LH/LL structure.",
-    correctDir: "SELL",
-    recommendedSL: 22,
-    recommendedTP: 55,
-    analysisWin: "Perfect execution. You identified the downtrend, waited for the pullback rally to the flipped resistance, and sold with confirmation. This is how professional traders approach downtrends.",
-    analysisLoss: "The trend was clearly DOWN. Buying into a downtrend rally at resistance is fighting every seller in the market. Pullbacks in downtrends are opportunities to SELL, not BUY.",
-    historyCandles: buildCandles(1.0920, [
-      { d: -1, body: 0.0028, wick: 0.0010 },
-      { d: -1, body: 0.0022, wick: 0.0009 },
-      { d:  1, body: 0.0012, wick: 0.0010 }, // lower high rally
-      { d: -1, body: 0.0030, wick: 0.0008 },
-      { d: -1, body: 0.0025, wick: 0.0011 },
-      { d: -1, body: 0.0020, wick: 0.0009 }, // lower low
-      { d:  1, body: 0.0015, wick: 0.0012 }, // second LH rally
-      { d:  1, body: 0.0010, wick: 0.0014 },
-      { d: -1, body: 0.0032, wick: 0.0009 },
-      { d: -1, body: 0.0028, wick: 0.0010 },
-      { d: -1, body: 0.0018, wick: 0.0008 }, // new lower low
-      { d:  1, body: 0.0020, wick: 0.0010 }, // rally to flipped resistance
-      { d:  1, body: 0.0014, wick: 0.0008 },
-      { d:  1, body: 0.0006, wick: 0.0018 }, // shooting star at resistance ← ENTRY
-      { d: -1, body: 0.0010, wick: 0.0009 }, // starts to roll over
-    ]),
-    quiz: [
-      {
-        prompt: "EUR/USD has been making Lower Highs and Lower Lows. A rally brings price back to old support. What should you do?",
-        options: [
-          "BUY — price is at a discount in an uptrend",
-          "SELL — the rally is a retest of now-flipped resistance in a downtrend",
-          "Wait 2 weeks before deciding",
-          "BUY because support is historically strong",
-        ],
-        correctIndex: 1,
-        explanation: "When the trend is DOWN and old support becomes resistance, a rally to that level is a textbook SELL opportunity. The old support has 'flipped' — sellers now defend it aggressively. Don't fight the trend.",
-      },
-      {
-        prompt: "What candle pattern would best CONFIRM a sell entry at a downtrend resistance?",
-        options: [
-          "A large bullish engulfing candle",
-          "A hammer with a long lower wick",
-          "A shooting star or bearish engulfing candle",
-          "Three small doji candles",
-        ],
-        correctIndex: 2,
-        explanation: "A shooting star (long upper wick, close near lows) or bearish engulfing at resistance confirms that sellers are aggressively rejecting the rally. These candles show the 'flip' is holding and the downtrend will continue.",
-      },
-      {
-        prompt: "In a downtrend, when should you STOP looking for sell trades?",
-        options: [
-          "After 5 losing trades in a row",
-          "When price makes a Higher High above the last Lower High",
-          "When it's Friday afternoon",
-          "Never — the downtrend will last forever",
-        ],
-        correctIndex: 1,
-        explanation: "If price breaks ABOVE the most recent Lower High, the downtrend structure is damaged. This could signal a reversal. Stop taking new sells and wait for the structure to clarify before re-entering.",
-      },
-    ],
-  },
-
-  // ══════════════════════════════════════════════════════════════════════════
-  // LEVEL 5 — Confluence & Risk Management
-  // ══════════════════════════════════════════════════════════════════════════
-  {
-    id: 5,
-    icon: "🎯",
-    title: "Confluence Mastery",
-    subtitle: "Stack the odds — more reasons = better trades",
-
-    lessonEmoji: "⚡",
-    willLearn: [
-      "What trading confluence means and why it matters",
-      "How to stack multiple signals for higher probability",
-      "How to size positions based on your risk tolerance",
-      "Why fewer, better trades beat many random ones",
-    ],
-    lessonSections: [
       {
         icon: "⚡",
-        title: "What is Confluence?",
-        body: "Confluence means multiple independent signals all pointing in the same direction at the same time. A trade with 1 reason to win is a gamble. A trade with 3-4 aligned reasons is high probability. Professional traders ONLY take trades with strong confluence.",
-        highlight: "Confluence = Multiple reasons agreeing → higher probability",
-        example: "Uptrend + Support zone + Bullish engulfing + 50% retracement = 4 confluence factors → Strong BUY.",
-      },
-      {
-        icon: "🔍",
-        title: "Stacking Your Confluence",
-        body: "Common confluence factors: (1) Trend direction, (2) Key support/resistance level, (3) Candle pattern confirmation, (4) Round number (e.g. 1.1000, 2300), (5) Fibonacci retracement (38.2%, 50%, 61.8%), (6) Session timing (London/NY open). More factors = stronger signal.",
-        highlight: "Aim for at least 3 confluence factors before entering",
-        example: "Sell setup: Downtrend (1) + Resistance (2) + Bearish engulfing (3) + Round number 1.1000 (4) = 4 factors. Enter.",
-      },
-      {
-        icon: "📐",
-        title: "Position Sizing",
-        body: "Position size determines how much you win or lose. The rule: never risk more than 1-2% of your account per trade. If your account is $10,000 and you risk 1%, you risk $100 per trade. Then calculate lot size based on how far your SL is in pips.",
-        highlight: "Risk Amount ÷ Stop Loss (in $) = Position Size",
-        example: "$10,000 account. Risk 1% = $100. SL = 20 pips × $1/pip = $100 risk at 0.1 lots.",
-      },
-      {
-        icon: "🎯",
-        title: "Quality Over Quantity",
-        body: "Amateur traders take every small opportunity they see. Professional traders might only take 1-2 high-confluence trades per week. Why? Because a 60% win rate with 1:2 R:R on 10 trades beats a 40% win rate on 50 random trades. Patience is a weapon.",
-        highlight: "Take fewer, better trades — not more, random ones",
-        example: "2 winning trades at 1:3 R:R per week beats 10 random trades at 1:1 R:R with a 50% win rate.",
+        title: "Combining OB + FVG + Structure",
+        body: "The highest-probability setup is an order block that overlaps with an FVG AND sits at a structural level (former resistance now support). This triple confluence means: the bank left orders there (OB), there's an imbalance to fill (FVG), AND the market structure confirms the direction. Wait for this confluence — it's worth waiting for.",
+        highlight: "OB + FVG + Structure = premium entry zone. Be patient.",
+        example: "Bullish OB at 1.0870. FVG from 1.0870 to 1.0890 (unfilled). Previous resistance at 1.0875. All three overlap — when price pulls back to this 1.0870-1.0890 zone with confirmation, it's a high-conviction buy.",
       },
     ],
     keyRules: [
-      "Only enter when you have 3+ confluence factors aligned",
-      "Never risk more than 1-2% of your account per trade",
-      "Position size = Risk amount ÷ Stop loss distance in $",
-      "Fewer, higher-quality trades outperform many random trades",
-      "If you can't clearly explain your 3 reasons — don't take the trade",
+      "OB = last candle before a significant impulse move — mark that candle's range",
+      "Bullish OB = last red candle before up move (price returns → BUY)",
+      "Bearish OB = last green candle before down move (price returns → SELL)",
+      "FVG = 3-candle gap that price always returns to fill",
+      "OB + FVG + Structure = highest probability setup in SMC trading",
     ],
 
-    pair: "XAUUSD",
-    pairLabel: "XAU/USD",
-    timeframe: "4H",
-    storyTitle: "Gold — 4-Factor Confluence BUY Setup",
-    storyContext: "XAU/USD is in a clear uptrend (Higher Highs, Higher Lows). Price has pulled back to the $2,300 zone — both a significant psychological level AND a previous swing high now acting as support. The 50% Fibonacci retracement of the last swing also lands at $2,298. A strong bullish hammer just closed at $2,304 with a long lower wick rejecting below $2,300.",
-    setupSignal: "4-factor confluence: (1) Uptrend (2) Round number $2,300 (3) Previous resistance=support (4) Hammer candle",
-    correctDir: "BUY",
-    recommendedSL: 35,
-    recommendedTP: 100,
-    analysisWin: "Exceptional trade. You identified all 4 confluence factors — trend, key level, structure flip, and candle confirmation. This is how professionals build consistent accounts: maximum confluence, proper R:R, disciplined execution.",
-    analysisLoss: "This setup had 4 independent reasons to buy — a textbook high-confluence entry. Review each factor: uptrend context, $2,300 psychological level, flipped resistance, and hammer confirmation. Each factor alone is good; all 4 together is excellent.",
-    historyCandles: buildCandles(2240, [
-      { d:  1, body: 10, wick: 4  },
-      { d:  1, body: 14, wick: 5  },
-      { d: -1, body: 6,  wick: 8  },
-      { d:  1, body: 18, wick: 5  },
-      { d:  1, body: 16, wick: 6  },
-      { d:  1, body: 12, wick: 8  }, // swing high forms
-      { d: -1, body: 10, wick: 5  },
-      { d: -1, body: 14, wick: 6  }, // pullback starts
-      { d: -1, body: 12, wick: 8  },
-      { d: -1, body: 10, wick: 9  },
-      { d: -1, body: 8,  wick: 10 }, // approaching 2300 zone
-      { d: -1, body: 6,  wick: 12 },
-      { d: -1, body: 4,  wick: 16 }, // testing 2300
-      { d:  1, body: 8,  wick: 24 }, // hammer with long lower wick ← ENTRY
-      { d:  1, body: 12, wick: 5  }, // starting to bounce
+    pair:          "EURUSD",
+    pairLabel:     "EUR/USD",
+    timeframe:     "4H",
+    storyTitle:    "EUR/USD — Bullish Order Block Retest",
+    storyContext:  "EUR/USD had a tight range of 6 candles, then a powerful bullish impulse moved 90 pips upward in 2 candles, leaving a Fair Value Gap below. The last bearish (red) candle before this impulse — sitting at 1.0862-1.0878 — is the bullish order block. Price has now pulled back into this OB zone and is showing a bullish rejection wick, suggesting institutions are refilling buy orders at this level.",
+    setupSignal:   "Bullish OB retest (1.0862-1.0878). FVG partially filled. Bullish rejection wick at OB. 4H uptrend intact.",
+    correctDir:    "BUY",
+    recommendedSL: 22,
+    recommendedTP: 70,
+    analysisWin:   "Perfect SMC execution. You identified the bullish OB, waited for price to return and confirm, then entered with the institutions as they refilled orders. Order block retests with bullish confirmation are one of the most reliable entries in institutional trading.",
+    analysisLoss:  "The bullish OB (1.0862-1.0878) is where institutions originally executed their large buy orders. When price returns, they add more — which is why price respects these zones so consistently. Selling into an institutional buy zone means you're fighting the biggest players in the market.",
+    historyCandles: buildCandles(1.0820, [
+      { d:  1, body: 0.0010, wick: 0.0008 },
+      { d: -1, body: 0.0006, wick: 0.0010 },
+      { d:  1, body: 0.0008, wick: 0.0007 },
+      { d: -1, body: 0.0004, wick: 0.0009 }, // tight consolidation / OB candle
+      { d:  1, body: 0.0006, wick: 0.0008 },
+      { d: -1, body: 0.0008, wick: 0.0006 }, // last bearish candle before impulse = OB
+      { d:  1, body: 0.0042, wick: 0.0008 }, // impulse candle 1 (strong)
+      { d:  1, body: 0.0048, wick: 0.0010 }, // impulse candle 2 — leaves FVG below
+      { d: -1, body: 0.0018, wick: 0.0009 }, // pullback starts
+      { d: -1, body: 0.0022, wick: 0.0010 },
+      { d: -1, body: 0.0018, wick: 0.0012 }, // approaching OB
+      { d: -1, body: 0.0014, wick: 0.0014 },
+      { d: -1, body: 0.0008, wick: 0.0018 }, // entering OB zone (rejection wick)
+      { d:  1, body: 0.0014, wick: 0.0008 }, // bullish close from OB ← ENTRY
+      { d:  1, body: 0.0010, wick: 0.0009 }, // follow-through
     ]),
     quiz: [
       {
-        prompt: "Gold is at an uptrend support, on a round number, at a previous structure level, with a hammer candle. How many confluence factors is that?",
-        options: ["1", "2", "3", "4"],
-        correctIndex: 3,
-        explanation: "That's 4 confluence factors: (1) Uptrend direction, (2) Round number $2,300, (3) Previous resistance acting as support, (4) Hammer candle confirmation. Four independent reasons to buy significantly raises the trade's probability.",
+        prompt: "The last red candle before a 90-pip bullish impulse is called a:",
+        options: [
+          "Bearish order block — sell when price returns",
+          "Bullish order block — buy when price returns",
+          "Fair Value Gap — ignore it",
+          "Supply zone — sell here",
+        ],
+        correctIndex: 1,
+        explanation: "The last candle BEFORE a significant impulse move — regardless of its color — identifies where institutions placed their initial orders. The last red (bearish) candle before an upward impulse = bullish order block. When price returns, institutions refill. This is your entry zone.",
       },
       {
-        prompt: "You have a $10,000 account and want to risk 1% per trade. Your stop loss is 50 pips ($5/pip at 0.1 lots). What lot size should you use?",
+        prompt: "A Fair Value Gap (FVG) is best described as:",
         options: [
-          "1.0 lot — go big",
-          "0.1 lot — risk $50 on the SL... but that's only 0.5%",
-          "0.2 lots — risk $100 (50 pips × $2/pip) = 1% of $10,000",
-          "0.01 lot — too cautious",
+          "A gap between the open and close of a single candle",
+          "A 3-candle pattern where the wicks of candles 1 and 3 don't overlap, leaving unfilled price",
+          "Two equal highs that haven't been swept yet",
+          "The spread between bid and ask price",
         ],
-        correctIndex: 2,
-        explanation: "1% of $10,000 = $100 risk. If SL is 50 pips and 0.1 lots = $5/pip, then 0.2 lots = $10/pip × 50 pips = $500... Let me clarify: 0.2 lots = $2/pip × 50 pips = $100. Exactly 1%. Position sizing is about matching lot size to your risk amount.",
+        correctIndex: 1,
+        explanation: "An FVG is formed when a strong middle candle moves so fast that price never traded in certain zones. The wicks of the 1st and 3rd candles don't meet, leaving a gap. Price always returns to fill this imbalance. When an FVG overlaps with an OB, it creates one of the highest-probability entry zones in SMC.",
       },
       {
-        prompt: "A trader takes 50 random trades per month. A disciplined trader takes 8 high-confluence trades. Who performs better long-term?",
+        prompt: "You see a bullish OB, an unfilled FVG, and a previous support level — all in the same price zone. This is called:",
         options: [
-          "The trader with 50 trades — more opportunities to win",
-          "They're equal — the number of trades doesn't matter",
-          "The disciplined trader with 8 high-quality trades",
-          "It depends on luck that month",
+          "Too many signals — avoid the trade",
+          "Confluence — multiple independent reasons to buy, significantly increasing probability",
+          "A resistance zone — sell here",
+          "Overanalysis — pick one signal only",
+        ],
+        correctIndex: 1,
+        explanation: "When multiple independent signals align (OB + FVG + structure), it's called confluence. Each signal alone gives moderate probability. All three together give very high probability. This is how institutional traders identify their highest-conviction entries — they wait for multiple confirmations to align.",
+      },
+    ],
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // LEVEL 4 — Risk & Psychology Mastery
+  // ══════════════════════════════════════════════════════════════════════════
+  {
+    id:          4,
+    icon:        "🧠",
+    title:       "Risk & Psychology",
+    subtitle:    "The 20% skill that produces 80% of results",
+    xpReward:    300,
+    coachQuote:  "You don't need to win every trade. You need to survive long enough to let your edge play out. One bad risk management decision can erase 20 winning trades.",
+    coachAuthor: "The Psychology of Consistent Profit",
+
+    lessonEmoji: "🧠",
+    willLearn: [
+      "The 2% rule and why it keeps you in the game",
+      "How revenge trading destroys accounts (and how to stop it)",
+      "What the R:R ratio really means for long-term profitability",
+      "Why a 40% win rate can make more money than a 70% win rate",
+    ],
+    lessonSections: [
+      {
+        icon: "⚖️",
+        title: "The 2% Rule — Your Survival Shield",
+        body: "Never risk more than 2% of your account on any single trade. With 2% risk, you can lose 10 trades in a row and still have 82% of your capital. With 10% risk, 10 losing trades wipes 65% of your account. The 2% rule isn't about being safe — it's about staying alive long enough for your edge to work.",
+        highlight: "Max 2% risk per trade. Non-negotiable. This rule has saved more accounts than any strategy.",
+        example: "$10,000 account. 2% = $200 max risk. SL = 20 pips = $10/pip at 0.2 lots. Not 2 lots, not 1 lot. 0.2 lots.",
+      },
+      {
+        icon: "💀",
+        title: "Revenge Trading — The Account Killer",
+        body: "Revenge trading is when you increase your next trade size after a loss to 'make it back.' This is the #1 account destroyer. After a loss, your judgment is clouded by emotion. The correct action: step away, accept the loss as a business expense, and return when calm. Professional traders treat losses clinically, not emotionally.",
+        highlight: "After a loss: smaller size, not bigger. Emotion = the exit door.",
+        example: "You lose $200 on a trade. Anger makes you risk $600 on the next one. That also loses. Now you need a 40% gain just to break even. One emotional decision created a massive hole.",
+      },
+      {
+        icon: "📐",
+        title: "Risk:Reward Ratio — Why 40% Can Beat 70%",
+        body: "A 40% win rate at 1:3 R:R is MORE profitable than a 70% win rate at 1:1 R:R. Here's why: 10 trades at 40% win, 1:3 R:R = 4 wins × 3R = 12R profit, 6 losses × 1R = 6R loss. Net: +6R. 10 trades at 70% win, 1:1 R:R = 7 wins × 1R = 7R, 3 losses × 1R = 3R loss. Net: +4R. Fewer wins but bigger R:R wins the math.",
+        highlight: "Minimum 1:2 R:R on every trade. 1:3+ is where wealth is built.",
+        example: "Entry at 1.0880, SL at 1.0855 (25 pips risk), TP at 1.0955 (75 pips reward) = 1:3 R:R. Even if you're right only 35% of the time, this is profitable long-term.",
+      },
+      {
+        icon: "📓",
+        title: "The Trading Journal — Your Unfair Advantage",
+        body: "Elite traders journal every trade: entry reason, setup type, entry/exit price, outcome, and what they felt. After 50-100 trades, patterns emerge. Which setups work? Which ones you keep losing on? Which session? Which pairs? Your journal tells you where your edge actually is — not where you think it is.",
+        highlight: "Journal every trade. Your data beats your gut feeling every time.",
+        example: "After 60 trades, your journal shows: London session GBP/USD OB setups = 72% win rate. Asian session random setups = 38% win rate. You stop trading Asian session. Instant edge improvement.",
+      },
+    ],
+    keyRules: [
+      "Risk maximum 2% of account per trade — hard rule, no exceptions",
+      "Minimum 1:2 R:R before entering any trade (1:3 is ideal)",
+      "After a losing trade: reduce size, never increase it",
+      "Journal every trade — emotion, setup, outcome",
+      "A losing trade with correct risk management is a GOOD trade",
+    ],
+
+    pair:          "USDJPY",
+    pairLabel:     "USD/JPY",
+    timeframe:     "4H",
+    storyTitle:    "USD/JPY — Downtrend Structural SELL with Proper Risk",
+    storyContext:  "USD/JPY is in a confirmed downtrend (LH/LL structure on the 4H). Price has rallied 60 points into the 152.80 zone — which is both a previous support (now resistance) AND a bearish order block from 3 sessions ago. A shooting star candle just closed at 152.75, showing rejection of the resistance. The setup: SELL with tight SL above the OB, TP at the next structural low.",
+    setupSignal:   "Downtrend structure (LH/LL). Rally into bearish OB + flipped resistance (152.80). Shooting star rejection candle.",
+    correctDir:    "SELL",
+    recommendedSL: 30,
+    recommendedTP: 90,
+    analysisWin:   "Disciplined execution. You identified the downtrend structure, waited for the rally into the bearish OB, confirmed with a rejection candle, and sized appropriately. At 1:3 R:R, even a 33% win rate on this exact setup is profitable. That's the power of combining correct analysis with proper risk management.",
+    analysisLoss:  "The trend was clearly DOWN and price rallied into a bearish OB with a rejection candle. Buying here means: fighting the 4H downtrend, buying into a bearish OB, and ignoring a shooting star. Any one of these is a reason not to buy — all three together is a strong sell. R:R matters: the setup offered 1:3, which means you can be wrong twice and still profit.",
+    historyCandles: buildCandles(153.80, [
+      { d: -1, body: 0.40, wick: 0.12 },
+      { d: -1, body: 0.30, wick: 0.15 },
+      { d:  1, body: 0.18, wick: 0.10 }, // lower high
+      { d: -1, body: 0.35, wick: 0.12 },
+      { d: -1, body: 0.28, wick: 0.15 },
+      { d: -1, body: 0.22, wick: 0.10 }, // lower low
+      { d:  1, body: 0.15, wick: 0.12 }, // lower high forming
+      { d:  1, body: 0.10, wick: 0.14 },
+      { d: -1, body: 0.30, wick: 0.10 },
+      { d: -1, body: 0.25, wick: 0.12 },
+      { d: -1, body: 0.18, wick: 0.08 }, // new lower low
+      { d:  1, body: 0.25, wick: 0.10 }, // rally begins (retracement)
+      { d:  1, body: 0.20, wick: 0.08 },
+      { d:  1, body: 0.15, wick: 0.10 },
+      { d:  1, body: 0.04, wick: 0.28, wickLow: 0.04 }, // shooting star at OB/resistance ← ENTRY
+    ]),
+    quiz: [
+      {
+        prompt: "You risk 2% per trade. After 5 consecutive losses, what should you do with your next trade size?",
+        options: [
+          "Risk 10% to recover faster",
+          "Risk 0% — stop trading completely",
+          "Continue risking 2% — the same disciplined amount",
+          "Risk 4% — double up to recover",
         ],
         correctIndex: 2,
-        explanation: "Quality beats quantity in trading. High-confluence setups have better win rates AND better R:R. A disciplined trader's 8 trades at 65% win rate and 1:2 R:R will dramatically outperform 50 random trades at 45% win rate and 1:1 R:R.",
+        explanation: "After losses, emotions push you to increase size to recover. This is the worst thing you can do. Continue with 2% risk. After 5 losses at 2%, you still have 90% of your capital. Position sizing discipline is what separates professionals from gamblers.",
+      },
+      {
+        prompt: "A trader wins 40% of trades at 1:3 R:R. Another wins 70% at 1:1 R:R. Who is more profitable over 100 trades?",
+        options: [
+          "The 70% win rate trader — more wins = more money",
+          "They're equal — win rate and R:R cancel out",
+          "The 40% win rate trader at 1:3 R:R — the math strongly favors higher R:R",
+          "It depends on the account size",
+        ],
+        correctIndex: 2,
+        explanation: "100 trades at 40% win, 1:3 R:R: 40 wins × 3R = 120R gained, 60 losses × 1R = 60R lost. Net: +60R. 100 trades at 70% win, 1:1 R:R: 70 wins × 1R = 70R gained, 30 losses × 1R = 30R lost. Net: +40R. The 40% win rate trader profits MORE because of superior R:R. R:R ratio is more powerful than win rate.",
+      },
+      {
+        prompt: "After a losing trade where you followed your rules perfectly, you should:",
+        options: [
+          "Immediately revenge trade to win the money back",
+          "Quit trading for the day in frustration",
+          "Accept it as a business expense, journal it, and look for the next high-quality setup",
+          "Increase your risk on the next trade to compensate",
+        ],
+        correctIndex: 2,
+        explanation: "A losing trade where you followed your rules IS a good trade. You can control the process, not the outcome. Losses are the cost of doing business in trading. Journaling it keeps your data clean. Taking the next quality setup calmly (same risk %) is professional behavior.",
+      },
+    ],
+  },
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // LEVEL 5 — Live Simulation: Full Institutional Setup
+  // ══════════════════════════════════════════════════════════════════════════
+  {
+    id:          5,
+    icon:        "🏆",
+    title:       "Live Simulation",
+    subtitle:    "Full institutional setup — put it all together",
+    xpReward:    500,
+    coachQuote:  "Elite traders don't find trades. They wait for the market to bring a perfect trade to them. Patience is not passive — it is your most powerful weapon.",
+    coachAuthor: "The Complete Trader",
+
+    lessonEmoji: "🏆",
+    willLearn: [
+      "How to build a complete institutional trade setup from scratch",
+      "The 5-step pre-trade checklist every pro uses",
+      "How to manage a trade after entry (partial closes, trailing SL)",
+      "Why patience and selectivity are the final boss of trading",
+    ],
+    lessonSections: [
+      {
+        icon: "🔎",
+        title: "Step 1: Start With the Higher Timeframe",
+        body: "Every institutional setup begins on the Daily or 4H chart. Identify the trend (HH/HL or LH/LL), the next significant structure level, and any unfilled FVGs. This is your macro context. Everything you do on the lower timeframe must align with this. If the Daily is bearish, you only look for sell setups on the 1H — never buys.",
+        highlight: "Always start higher. Top-down analysis filters 80% of losing trades.",
+        example: "Daily chart: downtrend, price approaching bearish OB at 1.1050. Drop to 4H: look for a bearish setup near 1.1050. Drop to 1H: wait for a bearish confirmation candle. Three-timeframe alignment = max probability.",
+      },
+      {
+        icon: "📋",
+        title: "The 5-Step Pre-Trade Checklist",
+        body: "Before entering ANY trade, run this checklist: (1) What is the higher TF trend direction? (2) Is there a liquidity pool that has been swept? (3) Is there an OB or FVG in the entry zone? (4) Is price showing a confirmation candle? (5) Is the R:R at least 1:2? If any answer is 'no' — DO NOT ENTER. Wait for the next setup.",
+        highlight: "5 checkboxes. All green = trade. Any red = skip. No exceptions.",
+        example: "HF trend: Bullish ✓. Liquidity sweep below equal lows ✓. Bullish OB at retest ✓. Bullish engulfing confirmation ✓. R:R = 1:3 ✓. All 5 green → ENTER BUY with full conviction.",
+      },
+      {
+        icon: "🎛️",
+        title: "Trade Management After Entry",
+        body: "Professional traders don't set and forget. Once price moves 1:1 in your favor (profit equals risk), move SL to breakeven. At 1:2, consider taking 50% profit (partial close). Let the remaining 50% run to the full TP. This approach ensures you NEVER lose on a trade that was once in profit by 2R — while maximizing the upside.",
+        highlight: "At 1:1 → move SL to breakeven. At 1:2 → close 50%. Let 50% run.",
+        example: "Enter BUY at 1.0880, SL at 1.0855 (25 pips risk), TP at 1.0980 (100 pips). Price hits 1.0905 (+1:1) → SL to 1.0880 (breakeven). Price hits 1.0930 (+2:1) → close half. Let the rest run to 1.0980.",
+      },
+      {
+        icon: "⏳",
+        title: "Patience — Your Final Weapon",
+        body: "Most profitable setups appear 2-4 times per week on a given pair, not 10 times a day. Overtrading is the #1 cause of profitable strategy failure. Set your price alert at the zone. Walk away. When price arrives, run your checklist. Enter if all criteria are met. Miss it if they're not. The next setup is coming.",
+        highlight: "2-4 high-quality setups per week beats 20 low-quality trades. Volume kills edge.",
+        example: "Your best setup (OB + FVG + structure confluence) appears twice this week. You take both. You pass on 8 other 'looks good' trades. The two setups hit TP. The 8 you skipped? Six would have been losses. Selectivity WON.",
+      },
+    ],
+    keyRules: [
+      "Always start analysis on Daily/4H before touching the 1H chart",
+      "Use the 5-step checklist — all 5 must be green before entering",
+      "Move SL to breakeven at 1:1 profit. Take partial at 1:2",
+      "Target 2-4 high-quality setups per week — not 10 per day",
+      "If you can't clearly explain all 5 checklist points — don't trade it",
+    ],
+
+    pair:          "XAUUSD",
+    pairLabel:     "XAU/USD",
+    timeframe:     "1H",
+    storyTitle:    "Gold — 5-Confluence Institutional Buy Setup",
+    storyContext:  "XAU/USD Daily: bullish trend with HH/HL structure. 4H: price pulled back into a major demand zone and swept the sell-side liquidity below $2,285 equal lows (stop hunt). On the 1H, the sweep created a bullish engulfing above a bullish order block at $2,287-$2,296. The OB overlaps with an unfilled FVG. Confirmation: momentum has already shifted with a BOS on the 1H. All 5 checklist items are green. This is a full institutional buy setup.',",
+    setupSignal:   "5-confluence: (1) Daily uptrend ✓ (2) Sell-side liquidity swept ✓ (3) Bullish OB + FVG ✓ (4) BOS + bullish engulfing confirmation ✓ (5) R:R = 1:3.5 ✓",
+    correctDir:    "BUY",
+    recommendedSL: 25,
+    recommendedTP: 90,
+    analysisWin:   "Masterclass execution. You ran through all 5 checklist points, identified every confluence (trend, sweep, OB, FVG, confirmation), and entered with full conviction. This is the complete institutional trading process. With 5 confluences aligned, you're entering at the highest probability the market can offer. This is how professionals build accounts.",
+    analysisLoss:  "Every institutional criterion was aligned: daily trend up, liquidity swept below equal lows, bullish OB with FVG, 1H BOS, and 1:3.5 R:R. When all 5 checklist items are green — especially after a stop hunt that cleared sell-side liquidity — the probability heavily favors the trade direction. Review the 5-step checklist and identify which step you missed.",
+    historyCandles: buildCandles(2265, [
+      { d:  1, body: 8,  wick: 4  },
+      { d:  1, body: 12, wick: 5  },
+      { d: -1, body: 5,  wick: 7  },
+      { d:  1, body: 10, wick: 4  }, // HH forming
+      { d: -1, body: 8,  wick: 6  },
+      { d: -1, body: 12, wick: 5  }, // pullback
+      { d: -1, body: 10, wick: 6  },
+      { d: -1, body: 6,  wick: 5  },
+      { d: -1, body: 4,  wick: 8  }, // approaching equal lows
+      { d: -1, body: 4,  wick: 6  },
+      { d: -1, body: 2,  wick: 4  }, // at equal lows
+      { d: -1, body: 2,  wick: 26, wickLow: 26 }, // SWEEP — massive wick below equal lows
+      { d:  1, body: 16, wick: 4  }, // recovery + BOS on lower TF
+      { d:  1, body: 12, wick: 5  }, // bullish engulfing from OB zone ← ENTRY
+      { d:  1, body: 8,  wick: 6  }, // momentum building
+    ]),
+    quiz: [
+      {
+        prompt: "Before entering a trade, your checklist shows: HF trend ✓, Liquidity sweep ✓, OB/FVG ✓, but no confirmation candle, and R:R = 1:1.5. What should you do?",
+        options: [
+          "Enter immediately — 3 out of 5 is good enough",
+          "Wait — 2 checklist items are not green (no confirmation, weak R:R)",
+          "Enter half size",
+          "Lower your TP to make the R:R look better",
+        ],
+        correctIndex: 1,
+        explanation: "All 5 checklist items must be green before entering. No exceptions. A missing confirmation candle means you're entering based on hope, not confirmation. A 1:1.5 R:R means your long-term math doesn't work. Either wait for a confirmation candle and better entry for higher R:R, or pass on this trade entirely.",
+      },
+      {
+        prompt: "Your trade is up 2:1 (you've made double your risk). What is the professional move?",
+        options: [
+          "Close the entire trade immediately — take the profit",
+          "Add more to the position to maximize profit",
+          "Move SL to breakeven and close 50% — let the other 50% run to full TP",
+          "Move TP lower to lock in the 2:1",
+        ],
+        correctIndex: 2,
+        explanation: "At 2:1 (2R profit), close 50% of the position to lock in gains. Move your SL on the remaining 50% to breakeven (or better). This guarantees the trade is now risk-free while keeping upside exposure. Professional trade management = you can NEVER lose on this trade from this point forward.",
+      },
+      {
+        prompt: "A high-quality institutional setup (all 5 checks green) appears on Tuesday. You already took 3 lower-quality trades this week. What should you do?",
+        options: [
+          "Skip it — you've already traded this week",
+          "Take it — this is the type of setup you should be trading. Quality always over quantity",
+          "Take it but use half the normal risk",
+          "Wait for next week — too many open positions",
+        ],
+        correctIndex: 1,
+        explanation: "Quality always beats quantity. The 3 lower-quality trades you took earlier this week are the mistake — not this setup. A full 5-confluence institutional setup with proper R:R is exactly the trade you should be taking. If anything, this is the ONLY type of trade worth taking. Selectivity means saying no to 7 mediocre setups so you can say yes to 2 excellent ones.",
       },
     ],
   },
