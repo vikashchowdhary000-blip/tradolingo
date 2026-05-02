@@ -37,7 +37,7 @@ export default function LiveChart({
       gridColor: "rgba(74, 222, 128, 0.04)",
       allow_symbol_change: false,
       calendar: false,
-      hide_side_toolbar: false,
+      hide_side_toolbar: true,
       withdateranges: true,
       save_image: false,
       backgroundColor: "rgba(6, 13, 6, 1)",
@@ -51,11 +51,17 @@ export default function LiveChart({
     };
   }, [symbol, interval]);
 
+  // height="100%" requires the parent to have an explicit height
+  const style: React.CSSProperties =
+    height === "100%"
+      ? { height: "100%", width: "100%", display: "block" }
+      : { height, width: "100%", display: "block" };
+
   return (
     <div
       ref={containerRef}
-      className={`tradingview-widget-container w-full rounded-2xl overflow-hidden ${className}`}
-      style={{ height }}
+      className={`tradingview-widget-container ${className}`}
+      style={style}
     />
   );
 }
