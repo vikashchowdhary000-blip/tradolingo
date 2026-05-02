@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import LiveChart from "../components/LiveChart";
+import MentorChat from "../components/MentorChat";
 import { playTradingLoss, playClick, playLevelComplete } from "../utils/sounds";
 import { submitTrade } from "../lib/api";
 
@@ -57,6 +58,11 @@ const IconExpand = () => (
     <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
   </svg>
 );
+const IconMentor = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="w-5 h-5">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3a6 6 0 0 1 6 6c0 2.22-1.2 4.16-3 5.195V16a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1v-1.805A6.002 6.002 0 0 1 12 3z" />
+  </svg>
+);
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function ChartPage({ onBack, userId }: { onBack: () => void; userId?: number }) {
@@ -67,8 +73,9 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
   const [res,      setRes]      = useState<Res | null>(null);
   const [hist,     setHist]     = useState<HistRow[]>([]);
   const [flash,    setFlash]    = useState<"BUY"|"SELL"|null>(null);
-  const [showHist, setShowHist] = useState(true);
-  const [fsChart,  setFsChart]  = useState(false);
+  const [showHist,    setShowHist]    = useState(true);
+  const [fsChart,     setFsChart]     = useState(false);
+  const [rightPanel,  setRightPanel]  = useState<"order" | "mentor">("order");
 
   const cfgRef      = useRef<Cfg | null>(null);
   const resolvedRef = useRef(false);
@@ -272,8 +279,21 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
 
           {/* ── Left sidebar ─────────────────────────────────────────────── */}
           <div className="w-11 border-r border-slate-800 flex flex-col items-center py-2 gap-1 bg-[#020617] shrink-0">
-            <button className="w-8 h-8 rounded-lg flex items-center justify-center text-emerald-400 bg-emerald-950/40">
+            <button
+              onClick={() => setRightPanel("order")}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${rightPanel === "order" ? "text-emerald-400 bg-emerald-950/40" : "text-slate-600 hover:text-slate-400 hover:bg-slate-900"}`}
+            >
               <IconChart />
+            </button>
+            <button
+              onClick={() => { playClick(); setRightPanel(p => p === "mentor" ? "order" : "mentor"); }}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors relative ${rightPanel === "mentor" ? "text-violet-400 bg-violet-950/40" : "text-slate-600 hover:text-slate-400 hover:bg-slate-900"}`}
+              title="Mentor — AI Trading Coach"
+            >
+              <IconMentor />
+              {rightPanel !== "mentor" && (
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse" />
+              )}
             </button>
             <button
               onClick={() => setShowHist(v => !v)}
@@ -325,10 +345,39 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
             </AnimatePresence>
           </div>
 
-          {/* ── Right order panel ────────────────────────────────────────── */}
-          <div className="w-[200px] shrink-0 border-l border-slate-800 flex flex-col bg-[#040c1a] overflow-hidden">
+          {/* ── Right panel ──────────────────────────────────────────────── */}
+          <div className="w-[200px] shrink-0 border-l border-slate-800 flex flex-col bg-[#040c1a] overflow-hidden relative">
 
-            {/* Panel header */}
+            {/* ── Mentor overlay ───────────────────────────────────────── */}
+            <AnimatePresence>
+              {rightPanel === "mentor" && (
+                <motion.div
+                  key="mentor-panel"
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 16 }}
+                  transition={{ duration: 0.18 }}
+                  className="absolute inset-0 z-10 flex flex-col bg-[#040c1a]"
+                >
+                  <MentorChat
+                    context={{
+                      symbol: sym.label,
+                      xp: res?.xp,
+                      streak: res?.streak,
+                      activeTrade: phase === "active" && cfg ? {
+                        dir: cfg.dir, entry: cfg.entry, sl: cfg.sl, tp: cfg.tp,
+                        livePips, dec: cfg.dec,
+                      } : undefined,
+                      recentTrades: hist.slice(0, 10).map(h => ({
+                        dir: h.dir, sym: h.sym, outcome: h.outcome, pips: h.pips,
+                      })),
+                    }}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* ── Order panel header ───────────────────────────────────── */}
             <div className="px-3 py-2 border-b border-slate-800 flex items-center justify-between shrink-0">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Order Panel</span>
               <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-widest ${
