@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CheckCircle2, XCircle, Lightbulb, Zap } from "lucide-react";
 import type { CandleSpec } from "../data/questions";
 
 // ─── Fireflies — premium floating particles ───────────────────────────────────
@@ -192,15 +193,17 @@ export function FeedbackBox({ correct, explanation, tip }: { correct: boolean; e
       <div className={`absolute top-0 left-0 w-1 h-full rounded-l-2xl ${correct ? "bg-gradient-to-b from-[#4ade80] to-[#22c55e]" : "bg-gradient-to-b from-[#ef4444] to-[#dc2626]"}`} />
       <div className="pl-3">
         <div className="flex items-center gap-2 mb-1.5">
-          <span className="text-base">{correct ? "✅" : "❌"}</span>
-          <p className={`font-black text-sm ${correct ? "text-[#4ade80]" : "text-[#f87171]"}`}>
-            {correct ? "Correct!" : "Not quite"}
+          {correct
+            ? <CheckCircle2 className="w-4 h-4 text-[#4ade80] shrink-0" strokeWidth={2} />
+            : <XCircle className="w-4 h-4 text-[#f87171] shrink-0" strokeWidth={2} />}
+          <p className={`font-bold text-sm ${correct ? "text-[#4ade80]" : "text-[#f87171]"}`}>
+            {correct ? "Correct" : "Not quite"}
           </p>
         </div>
         <p className="text-white/75 text-sm leading-relaxed">{explanation}</p>
         {tip && (
           <div className="flex items-start gap-1.5 mt-2.5 pt-2.5 border-t border-white/[0.07]">
-            <span className="text-amber-400 text-xs shrink-0">💡</span>
+            <Lightbulb className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" strokeWidth={1.5} />
             <p className="text-white/45 text-xs leading-relaxed italic">{tip}</p>
           </div>
         )}
@@ -300,9 +303,10 @@ export function XPPop({ amount, onDone }: { amount: number; onDone?: () => void 
       animate={{ opacity: [0, 1, 1, 0], y: -48, scale: [0.7, 1.2, 1, 0.9] }}
       transition={{ duration: 1.0, ease: "easeOut" }}
       onAnimationComplete={onDone}
-      className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-0 z-50 text-[#4ade80] font-black text-lg drop-shadow-[0_0_8px_rgba(74,222,128,0.8)]"
+      className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-0 z-50 text-[#4ade80] font-black text-lg drop-shadow-[0_0_8px_rgba(74,222,128,0.8)] flex items-center gap-1"
     >
-      +{amount} XP ⚡
+      <span>+{amount} XP</span>
+      <Zap className="w-4 h-4" strokeWidth={2} />
     </motion.div>
   );
 }

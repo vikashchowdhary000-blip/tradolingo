@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  CheckCircle2, Lock, Flame, Zap, Award, BookOpen, Mic, Unlock,
+  Star, AlertCircle, Trophy
+} from "lucide-react";
 import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button, Fireflies } from "../components/shared";
 import { LEVELS } from "../data/questions";
 import { LESSONS } from "../data/lessons";
@@ -79,8 +83,10 @@ function LevelList({
             <XPBar xp={xp % XP_PER_LEVEL} maxXp={XP_PER_LEVEL} level={xpLevel} />
           </div>
           <div className="text-right shrink-0">
-            <div className="text-[#4ade80] font-black text-sm">⚡ {totalXPEarned} XP</div>
-            <div className="text-white/30 text-[10px]">{completed.size}/{LEVELS.length} levels</div>
+            <div className="text-[#4ade80] font-bold text-sm flex items-center gap-1 justify-end">
+              <Zap className="w-3.5 h-3.5" strokeWidth={2} />{totalXPEarned} XP
+            </div>
+            <div className="text-white/30 text-[10px] mt-0.5">{completed.size}/{LEVELS.length} levels</div>
           </div>
         </div>
 
@@ -92,9 +98,11 @@ function LevelList({
 
         {/* Info banner */}
         <div className="flex gap-3 p-3 rounded-xl bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)]">
-          <span className="text-lg shrink-0">📖</span>
+          <div className="w-8 h-8 rounded-lg bg-[rgba(74,222,128,0.10)] flex items-center justify-center shrink-0">
+            <BookOpen className="w-4 h-4 text-[#4ade80]" strokeWidth={1.5} />
+          </div>
           <div>
-            <p className="text-xs font-bold text-[#4ade80]">11 Foundation Levels</p>
+            <p className="text-xs font-semibold text-[#4ade80]">11 Foundation Levels</p>
             <p className="text-xs text-white/40 mt-0.5 leading-relaxed">Lesson → Quiz → XP. Each level teaches one concept with a coach quote, deep examples, and a knowledge quiz.</p>
           </div>
         </div>
@@ -143,7 +151,7 @@ function LevelList({
                 {/* Node circle */}
                 <motion.div
                   whileTap={unlocked ? { scale: 0.92 } : {}}
-                  className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl relative transition-all duration-300 ${
+                  className={`w-16 h-16 rounded-full flex items-center justify-center relative transition-all duration-300 ${
                     done
                       ? "bg-[#0D2A0D] border-2 border-[#4ade80] shadow-[0_0_20px_rgba(74,222,128,0.4)]"
                       : unlocked
@@ -151,7 +159,11 @@ function LevelList({
                         : "bg-[#0a0f0a] border-2 border-white/10 opacity-50"
                   }`}
                 >
-                  {done ? "✅" : unlocked ? level.icon : "🔒"}
+                  {done
+                    ? <CheckCircle2 className="w-7 h-7 text-[#4ade80]" strokeWidth={2} />
+                    : unlocked
+                      ? <span className="text-white font-black text-xl">{level.id}</span>
+                      : <Lock className="w-5 h-5 text-white/25" strokeWidth={2} />}
                 </motion.div>
 
                 {/* Label */}
@@ -163,9 +175,9 @@ function LevelList({
                     {level.subtitle}
                   </div>
                   {done
-                    ? <div className="text-[9px] text-[#4ade80]/50 mt-0.5">✓ +{lesson?.xpReward ?? XP_PER_CORRECT} XP earned</div>
+                    ? <div className="text-[9px] text-[#4ade80]/50 mt-0.5 flex items-center gap-0.5 justify-center"><CheckCircle2 className="w-2.5 h-2.5" strokeWidth={2.5} /> +{lesson?.xpReward ?? XP_PER_CORRECT} XP</div>
                     : unlocked
-                      ? <div className="text-[9px] text-[#4ade80]/40 mt-0.5">⚡ {lesson?.xpReward ?? XP_PER_CORRECT} XP</div>
+                      ? <div className="text-[9px] text-[#4ade80]/40 mt-0.5 flex items-center gap-0.5 justify-center"><Zap className="w-2.5 h-2.5" strokeWidth={2.5} /> {lesson?.xpReward ?? XP_PER_CORRECT} XP</div>
                       : null
                   }
                 </div>
@@ -175,11 +187,15 @@ function LevelList({
 
           {/* Decorations */}
           <div className="absolute left-1/2 transform -translate-x-1/2 -top-12 text-center">
-            <div className="text-3xl jungle-glow">⭐</div>
-            <div className="text-[10px] font-black text-[#4ade80] uppercase mt-1 tracking-widest">Start</div>
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[rgba(74,222,128,0.2)] to-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.4)] flex items-center justify-center mx-auto shadow-[0_0_16px_rgba(74,222,128,0.35)]">
+              <Star className="w-5 h-5 text-[#4ade80]" strokeWidth={1.5} />
+            </div>
+            <div className="text-[10px] font-semibold text-[#4ade80] uppercase mt-1.5 tracking-widest">Start</div>
           </div>
-          <div className="absolute left-1/2 transform -translate-x-1/2" style={{ top: mapHeight + 20 }}>
-            <div className="text-4xl jungle-glow-lg">🏆</div>
+          <div className="absolute left-1/2 transform -translate-x-1/2 flex flex-col items-center" style={{ top: mapHeight + 20 }}>
+            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[rgba(251,191,36,0.15)] to-[rgba(251,191,36,0.04)] border border-[rgba(251,191,36,0.35)] flex items-center justify-center shadow-[0_0_20px_rgba(251,191,36,0.25)]">
+              <Trophy className="w-6 h-6 text-[#fbbf24]" strokeWidth={1.5} />
+            </div>
           </div>
         </div>
 
@@ -215,23 +231,31 @@ function LevelComplete({
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ delay: 0.2, type: "spring", bounce: 0.5 }}
-        className="text-7xl jungle-glow"
+        className={`w-20 h-20 rounded-2xl flex items-center justify-center shadow-[0_0_40px_rgba(74,222,128,0.3)] ${perfect ? "bg-gradient-to-br from-[rgba(251,191,36,0.2)] to-[rgba(251,191,36,0.06)] border border-[rgba(251,191,36,0.4)]" : passed ? "bg-gradient-to-br from-[rgba(74,222,128,0.2)] to-[rgba(74,222,128,0.06)] border border-[rgba(74,222,128,0.4)]" : "bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-transparent border border-white/10"}`}
       >
-        {perfect ? "🏆" : passed ? "🎉" : "📚"}
+        {perfect
+          ? <Trophy className="w-10 h-10 text-[#fbbf24]" strokeWidth={1.5} />
+          : passed
+            ? <Award className="w-10 h-10 text-[#4ade80]" strokeWidth={1.5} />
+            : <BookOpen className="w-10 h-10 text-white/50" strokeWidth={1.5} />}
       </motion.div>
 
       <div>
-        <h2 className="text-3xl font-black text-white text-glow-accent">
-          {perfect ? "Perfect!" : passed ? "Level Complete!" : "Keep Practicing!"}
+        <h2 className="text-3xl font-black text-white">
+          {perfect ? "Perfect!" : passed ? "Level Complete" : "Keep Practicing"}
         </h2>
-        <p className="text-white/50 mt-2">{score} of {total} correct</p>
+        <p className="text-white/50 mt-2 font-normal">{score} of {total} correct</p>
         {passed && (
           <div className="mt-3 flex flex-col gap-2 items-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(74,222,128,0.12)] border border-[rgba(74,222,128,0.3)]">
-              <span className="text-[#4ade80] text-sm font-black">⚡ +{xpEarned} XP Earned!</span>
+              <Zap className="w-3.5 h-3.5 text-[#4ade80]" strokeWidth={2} />
+              <span className="text-[#4ade80] text-sm font-bold">+{xpEarned} XP Earned</span>
             </div>
             {nextLesson && (
-              <p className="text-[#4ade80]/60 text-xs">🔓 {nextLesson.title} unlocked</p>
+              <div className="flex items-center gap-1.5 text-[#4ade80]/60 text-xs">
+                <Unlock className="w-3 h-3" strokeWidth={2} />
+                <span>{nextLesson.title} unlocked</span>
+              </div>
             )}
           </div>
         )}
@@ -240,12 +264,12 @@ function LevelComplete({
       <div className="w-full grid grid-cols-3 gap-3">
         {[
           { val: `${pct}%`,      label: "Accuracy",    color: "text-success"   },
-          { val: `${streak}🔥`,  label: "Best Streak", color: "text-amber-400" },
+          { val: `${streak}`,    label: "Best Streak", color: "text-amber-400" },
           { val: `+${xpEarned}`, label: "XP Earned",   color: "text-accent"    },
         ].map(s => (
           <div key={s.label} className="glass rounded-2xl p-4">
-            <div className={`text-2xl font-black ${s.color}`}>{s.val}</div>
-            <div className="text-white/40 text-xs mt-1">{s.label}</div>
+            <div className={`text-2xl font-black tabular-nums ${s.color}`}>{s.val}</div>
+            <div className="text-white/40 text-xs mt-1 font-medium">{s.label}</div>
           </div>
         ))}
       </div>
@@ -259,8 +283,8 @@ function LevelComplete({
             <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#4ade80] to-[#22c55e] rounded-l-2xl" />
             <div className="pl-3">
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-sm">🎙️</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#4ade80]">Coach Insight</span>
+                <Mic className="w-3.5 h-3.5 text-[#4ade80]" strokeWidth={1.5} />
+                <span className="text-[9px] font-semibold uppercase tracking-widest text-[#4ade80]">Coach Insight</span>
               </div>
               <p className="text-white/70 text-xs leading-relaxed italic">"{lesson.coachQuote}"</p>
               <p className="text-[#4ade80]/40 text-[10px] font-bold mt-1.5">— {lesson.coachAuthor}</p>
@@ -285,15 +309,17 @@ function GameOver({ onRetry, onLesson }: { onRetry: () => void; onLesson: () => 
       animate={{ opacity: 1 }}
       className="flex flex-col items-center justify-center min-h-screen px-6 gap-6 max-w-md mx-auto text-center"
     >
-      <div className="text-7xl drop-shadow-[0_0_20px_rgba(239,68,68,0.5)]">💔</div>
+      <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[rgba(239,68,68,0.15)] to-[rgba(239,68,68,0.04)] border border-[rgba(239,68,68,0.35)] flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+        <AlertCircle className="w-10 h-10 text-[#f87171]" strokeWidth={1.5} />
+      </div>
       <div>
         <h2 className="text-3xl font-black text-danger">Out of Hearts</h2>
-        <p className="text-white/50 mt-2">Review the lesson and try again.</p>
-        <p className="text-white/30 text-sm mt-1">Each loss is a lesson — not a failure.</p>
+        <p className="text-white/50 mt-2 font-normal">Review the lesson and try again.</p>
+        <p className="text-white/30 text-sm mt-1 font-normal">Each loss is a lesson — not a failure.</p>
       </div>
       <div className="flex flex-col gap-3 w-full">
         <Button variant="ghost" size="lg" className="w-full" onClick={onLesson}>
-          📖 Review Lesson
+          Review Lesson
         </Button>
         <Button variant="danger" size="lg" className="w-full" onClick={onRetry}>
           Try Again →
@@ -411,8 +437,8 @@ function Quiz({
         <AnimatePresence>
           {streak >= 2 && (
             <motion.div key={streak} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-              className="flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-sm px-3 py-1 rounded-full">
-              🔥 {streak} in a row!
+              className="flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-400 font-semibold text-sm px-3 py-1 rounded-full">
+              <Flame className="w-3.5 h-3.5" strokeWidth={2} /> {streak} in a row
             </motion.div>
           )}
         </AnimatePresence>

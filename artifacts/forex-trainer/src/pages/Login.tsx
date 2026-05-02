@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { Zap, Unlock, BarChart2, AlertTriangle } from "lucide-react";
 import { Button, Fireflies, PingDot } from "../components/shared";
 import { loginUser, type UserProfile } from "../lib/api";
 
 const PERKS = [
-  { icon: "⚡", text: "XP saved forever" },
-  { icon: "🔓", text: "All levels unlocked" },
-  { icon: "📊", text: "Progress tracking" },
+  { Icon: Zap,      text: "XP saved forever"   },
+  { Icon: Unlock,   text: "All levels unlocked" },
+  { Icon: BarChart2, text: "Progress tracking"  },
 ];
 
 export default function Login({ onLogin }: { onLogin: (user: UserProfile) => void }) {
@@ -23,7 +24,7 @@ export default function Login({ onLogin }: { onLogin: (user: UserProfile) => voi
     try {
       const user = await loginUser(email.trim());
       onLogin(user);
-    } catch (err) {
+    } catch {
       setError("Running in demo mode — progress saved locally.");
       setTimeout(() => onLogin({ id: 0, email: email.trim(), xp: 0, streak: 0 }), 700);
     } finally {
@@ -37,7 +38,6 @@ export default function Login({ onLogin }: { onLogin: (user: UserProfile) => voi
     <div className="min-h-screen flex flex-col items-center justify-center px-6 relative overflow-hidden bg-[#040c0a]">
       <Fireflies count={40} />
 
-      {/* Bg glows */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full blur-3xl opacity-[0.06]" style={{ background: "radial-gradient(ellipse, #4ade80 0%, #22d3ee 60%, transparent 80%)" }} />
         <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: "linear-gradient(rgba(74,222,128,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(74,222,128,0.5) 1px, transparent 1px)", backgroundSize: "48px 48px" }} />
@@ -59,15 +59,16 @@ export default function Login({ onLogin }: { onLogin: (user: UserProfile) => voi
           >
             <span className="text-[#051205] text-2xl font-black">T</span>
           </motion.div>
-          <h1 className="text-2xl font-black text-white text-glow-accent">TradeTrainer</h1>
-          <p className="text-white/35 text-sm mt-1">Sign in to track your trading journey</p>
+          <h1 className="text-2xl font-black text-white">TradeTrainer</h1>
+          <p className="text-white/35 text-sm mt-1 font-normal">Sign in to track your trading journey</p>
         </div>
 
         {/* Perk pills */}
         <div className="flex justify-center gap-2 mb-6 flex-wrap">
           {PERKS.map((p) => (
-            <span key={p.text} className="inline-flex items-center gap-1.5 bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.14)] text-white/50 text-[10px] font-bold px-2.5 py-1 rounded-full">
-              <span>{p.icon}</span>{p.text}
+            <span key={p.text} className="inline-flex items-center gap-1.5 bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.14)] text-white/50 text-[10px] font-medium px-2.5 py-1 rounded-full">
+              <p.Icon className="w-3 h-3 text-[#4ade80]/70" strokeWidth={2} />
+              {p.text}
             </span>
           ))}
         </div>
@@ -75,38 +76,36 @@ export default function Login({ onLogin }: { onLogin: (user: UserProfile) => voi
         {/* Card */}
         <div className="glass-dark rounded-3xl p-7 border border-[rgba(74,222,128,0.15)] shadow-[0_0_40px_rgba(74,222,128,0.08)]">
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {/* Email */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-white/40 text-[10px] font-black uppercase tracking-widest">Email</label>
+              <label className="text-white/40 text-[10px] font-semibold uppercase tracking-widest">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="trader@example.com"
-                className="bg-[rgba(74,222,128,0.04)] border border-[rgba(74,222,128,0.12)] rounded-xl px-4 py-3 text-white placeholder-white/15 focus:outline-none focus:border-[rgba(74,222,128,0.45)] focus:bg-[rgba(74,222,128,0.08)] transition-all text-sm font-medium"
+                className="bg-[rgba(74,222,128,0.04)] border border-[rgba(74,222,128,0.12)] rounded-xl px-4 py-3 text-white placeholder-white/15 focus:outline-none focus:border-[rgba(74,222,128,0.45)] focus:bg-[rgba(74,222,128,0.08)] transition-all text-sm font-normal"
               />
             </div>
 
-            {/* Password */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-white/40 text-[10px] font-black uppercase tracking-widest">Password</label>
+              <label className="text-white/40 text-[10px] font-semibold uppercase tracking-widest">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="bg-[rgba(74,222,128,0.04)] border border-[rgba(74,222,128,0.12)] rounded-xl px-4 py-3 text-white placeholder-white/15 focus:outline-none focus:border-[rgba(74,222,128,0.45)] focus:bg-[rgba(74,222,128,0.08)] transition-all text-sm font-medium"
+                className="bg-[rgba(74,222,128,0.04)] border border-[rgba(74,222,128,0.12)] rounded-xl px-4 py-3 text-white placeholder-white/15 focus:outline-none focus:border-[rgba(74,222,128,0.45)] focus:bg-[rgba(74,222,128,0.08)] transition-all text-sm font-normal"
               />
             </div>
 
-            {/* Error */}
             {error && (
               <motion.div
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="flex items-center gap-2 text-amber-300 text-xs bg-amber-400/[0.08] rounded-xl px-3 py-2.5 border border-amber-400/20"
               >
-                <span>⚠️</span>{error}
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                {error}
               </motion.div>
             )}
 
@@ -119,26 +118,26 @@ export default function Login({ onLogin }: { onLogin: (user: UserProfile) => voi
                   </svg>
                   Signing in...
                 </span>
-              ) : "Enter App →"}
+              ) : "Enter App"}
             </Button>
 
             <div className="relative flex items-center gap-3">
               <div className="flex-1 h-px bg-white/[0.06]" />
-              <span className="text-white/20 text-[10px] font-bold uppercase tracking-widest">or</span>
+              <span className="text-white/20 text-[10px] font-medium uppercase tracking-widest">or</span>
               <div className="flex-1 h-px bg-white/[0.06]" />
             </div>
 
             <button
               type="button"
               onClick={handleSkip}
-              className="w-full py-3 rounded-xl bg-[rgba(255,255,255,0.03)] border border-white/[0.06] text-white/45 hover:text-white/70 hover:bg-white/[0.06] text-sm font-bold transition-all"
+              className="w-full py-3 rounded-xl bg-[rgba(255,255,255,0.03)] border border-white/[0.06] text-white/45 hover:text-white/70 hover:bg-white/[0.06] text-sm font-medium transition-all"
             >
-              Continue as Guest →
+              Continue as Guest
             </button>
           </form>
         </div>
 
-        <p className="text-white/15 text-xs text-center mt-5 leading-relaxed">
+        <p className="text-white/15 text-xs text-center mt-5 leading-relaxed font-normal">
           Enter any email — your XP &amp; progress are saved automatically.<br />
           <span className="text-white/10">No real money involved. Educational platform only.</span>
         </p>

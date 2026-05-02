@@ -44,7 +44,7 @@ const LOG_ENTRIES: { delay: number; msg: string; level: LogEntry["level"] }[] = 
   { delay: 920,  msg: "Pinging API server at /api/healthz...",                 level: "info" },
   { delay: 1100, msg: "Response: 200 OK — latency: 18ms ✓",                   level: "ok"   },
   { delay: 1350, msg: "Scanning DOM for render anomalies...",                  level: "info" },
-  { delay: 1500, msg: "⚠ Warning: 2 legacy style conflicts detected",          level: "warn" },
+  { delay: 1500, msg: "Warning: 2 legacy style conflicts detected",             level: "warn" },
   { delay: 1700, msg: "Applying silent patch to CSS specificity rules...",     level: "fix"  },
   { delay: 1900, msg: "UI Logic: REPAIRED — no user impact",                  level: "ok"   },
   { delay: 2100, msg: "Verifying auth module and session token format...",     level: "info" },
@@ -86,7 +86,7 @@ function StatusIcon({ status }: { status: CheckStatus }) {
       <span className="text-amber-400 text-xs font-mono">FIX </span>
     </span>
   );
-  if (status === "warning")   return <span className="text-amber-400 text-xs font-mono font-black">[ ⚠ ]</span>;
+  if (status === "warning")   return <span className="text-amber-400 text-xs font-mono font-bold">[WARN]</span>;
   return <span className="text-[#4ade80] text-xs font-mono font-black">[ ✓ ]</span>;
 }
 
