@@ -12,6 +12,8 @@ import type { UserProfile } from "./lib/api";
 
 type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart";
 
+const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3 } };
+
 export default function App() {
   useEffect(() => {
     document.documentElement.classList.add("dark");
@@ -25,25 +27,25 @@ export default function App() {
       <AmbienceToggle />
       <AnimatePresence mode="wait">
         {screen === "landing" && (
-          <motion.div key="landing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          <motion.div key="landing" {...fade}>
             <Landing onStart={() => setScreen("login")} />
           </motion.div>
         )}
 
         {screen === "login" && (
-          <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          <motion.div key="login" {...fade}>
             <Login onLogin={(profile) => { setUser(profile); setScreen("level-select"); }} />
           </motion.div>
         )}
 
         {screen === "level-select" && (
-          <motion.div key="level-select" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          <motion.div key="level-select" {...fade}>
             <LevelSelect onSelect={(mode) => setScreen(mode)} />
           </motion.div>
         )}
 
         {screen === "beginner" && (
-          <motion.div key="beginner" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          <motion.div key="beginner" {...fade}>
             <Beginner
               onBack={() => setScreen("level-select")}
               userId={user?.id}
@@ -53,20 +55,23 @@ export default function App() {
         )}
 
         {screen === "pro" && (
-          <motion.div key="pro" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          <motion.div key="pro" {...fade}>
             <Pro onBack={() => setScreen("level-select")} />
           </motion.div>
         )}
 
         {screen === "advanced" && (
-          <motion.div key="advanced" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          <motion.div key="advanced" {...fade}>
             <Advanced onBack={() => setScreen("level-select")} />
           </motion.div>
         )}
 
         {screen === "chart" && (
-          <motion.div key="chart" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-            <ChartPage onBack={() => setScreen("level-select")} />
+          <motion.div key="chart" {...fade}>
+            <ChartPage
+              onBack={() => setScreen("level-select")}
+              userId={user?.id}
+            />
           </motion.div>
         )}
       </AnimatePresence>

@@ -50,6 +50,36 @@ export async function submitAnswer(opts: {
   return { xp: data.user.xp, streak: data.user.streak };
 }
 
+// Save a trade result and receive updated XP + streak
+export async function submitTrade(opts: {
+  userId?: number;
+  symbol: string;
+  direction: "BUY" | "SELL";
+  entryPrice: number;
+  slPrice: number;
+  tpPrice: number;
+  exitPrice: number;
+  outcome: "WIN" | "LOSS";
+}): Promise<{ xp: number; streak: number }> {
+  const data = await request<{ user: { id: number; xp: number; streak: number } | null }>("/trades", {
+    method: "POST",
+    body: JSON.stringify({
+      user_id: opts.userId,
+      symbol: opts.symbol,
+      direction: opts.direction,
+      entry_price: opts.entryPrice,
+      sl_price: opts.slPrice,
+      tp_price: opts.tpPrice,
+      exit_price: opts.exitPrice,
+      outcome: opts.outcome,
+    }),
+  });
+  return {
+    xp: data.user?.xp ?? 0,
+    streak: data.user?.streak ?? 0,
+  };
+}
+
 // Fetch a user profile by id
 export async function getUser(userId: number): Promise<UserProfile> {
   const data = await request<{ user: UserProfile }>(`/users/${userId}`);
