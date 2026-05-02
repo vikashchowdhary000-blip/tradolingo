@@ -4,11 +4,11 @@ import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button, Fireflies 
 import { LEVELS } from "../data/questions";
 import { LESSONS } from "../data/lessons";
 import LessonPage from "./LessonPage";
-import { playCorrect, playWrong, playLevelComplete, playClick } from "../utils/sounds";
+import { playCorrect, playWrong, playLevelComplete, playClick, playXPGain, playStreak, playUnlock } from "../utils/sounds";
 import { submitAnswer } from "../lib/api";
 
 const MAX_HEARTS          = 3;
-const QUESTIONS_PER_LEVEL = 6;
+const QUESTIONS_PER_LEVEL = 8;
 const XP_PER_CORRECT      = 10;
 const XP_PER_LEVEL        = 100;
 const STORAGE_KEY         = "tradetrainer_completed_levels";
@@ -64,7 +64,7 @@ function LevelList({
   }, 0);
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#060D06] to-[#0a1a0a] overflow-x-hidden relative">
+    <div className="flex flex-col min-h-screen bg-[#040c0a] overflow-x-hidden relative">
       <Fireflies />
       <div className="flex flex-col max-w-md mx-auto w-full px-4 py-6 gap-5 relative z-10 flex-1">
 
@@ -337,13 +337,16 @@ function Quiz({
     setFeedback({ chosen: i, correct });
     if (correct) {
       playCorrect();
+      const newStreak = streak + 1;
       const bonus  = streak * 2;
       const earned = XP_PER_CORRECT + bonus;
       setScore(s => s + 1);
-      setStreak(s => s + 1);
-      setBestStreak(b => Math.max(b, streak + 1));
+      setStreak(newStreak);
+      setBestStreak(b => Math.max(b, newStreak));
       setXpEarned(x => x + earned);
       onXPEarned(earned);
+      if (newStreak >= 3) setTimeout(() => playStreak(), 350);
+      else if (bonus > 0) setTimeout(() => playXPGain(), 350);
     } else {
       playWrong();
       const nh = hearts - 1;
@@ -385,7 +388,7 @@ function Quiz({
   };
 
   return (
-    <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5 bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
+    <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5 bg-[#040c0a]">
       {/* Top bar */}
       <div className="flex items-center gap-3">
         <button onClick={onBack} className="text-white/30 hover:text-white/70 transition-colors p-1 -ml-1">
@@ -494,8 +497,10 @@ export default function Beginner({
     if (passed) {
       setCompleted(prev => {
         const next = new Set(prev);
+        const isNew = !prev.has(selectedLevel);
         next.add(selectedLevel);
         saveCompleted(next);
+        if (isNew) setTimeout(() => playUnlock(), 800);
         return next;
       });
     }

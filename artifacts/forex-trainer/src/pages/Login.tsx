@@ -1,13 +1,19 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Button, Card, Fireflies } from "../components/shared";
+import { Button, Fireflies, PingDot } from "../components/shared";
 import { loginUser, type UserProfile } from "../lib/api";
 
+const PERKS = [
+  { icon: "⚡", text: "XP saved forever" },
+  { icon: "🔓", text: "All levels unlocked" },
+  { icon: "📊", text: "Progress tracking" },
+];
+
 export default function Login({ onLogin }: { onLogin: (user: UserProfile) => void }) {
-  const [email, setEmail] = useState("");
+  const [email,    setEmail]    = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,33 +24,23 @@ export default function Login({ onLogin }: { onLogin: (user: UserProfile) => voi
       const user = await loginUser(email.trim());
       onLogin(user);
     } catch (err) {
-      console.error("Login failed:", err);
-      setError("Could not connect — entering demo mode.");
-      // Graceful fallback: allow entry without a real DB user
-      setTimeout(() => onLogin({ id: 0, email: email.trim(), xp: 0, streak: 0 }), 800);
+      setError("Running in demo mode — progress saved locally.");
+      setTimeout(() => onLogin({ id: 0, email: email.trim(), xp: 0, streak: 0 }), 700);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSkip = () => {
-    onLogin({ id: 0, email: "demo@tradetrainer.app", xp: 0, streak: 0 });
-  };
+  const handleSkip = () => onLogin({ id: 0, email: "demo@tradetrainer.app", xp: 0, streak: 0 });
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 relative overflow-hidden bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
-      <Fireflies />
-      
-      {/* Ambient */}
+    <div className="min-h-screen flex flex-col items-center justify-center px-6 relative overflow-hidden bg-[#040c0a]">
+      <Fireflies count={40} />
+
+      {/* Bg glows */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-[rgba(74,222,128,0.08)] rounded-full blur-3xl" />
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage: "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
-          }}
-        />
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full blur-3xl opacity-[0.06]" style={{ background: "radial-gradient(ellipse, #4ade80 0%, #22d3ee 60%, transparent 80%)" }} />
+        <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: "linear-gradient(rgba(74,222,128,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(74,222,128,0.5) 1px, transparent 1px)", backgroundSize: "48px 48px" }} />
       </div>
 
       <motion.div
@@ -55,77 +51,96 @@ export default function Login({ onLogin }: { onLogin: (user: UserProfile) => voi
       >
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="text-4xl mb-3 jungle-glow">📈</div>
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", bounce: 0.45, delay: 0.15 }}
+            className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center mx-auto mb-4 shadow-[0_0_30px_rgba(74,222,128,0.5)]"
+          >
+            <span className="text-[#051205] text-2xl font-black">T</span>
+          </motion.div>
           <h1 className="text-2xl font-black text-white text-glow-accent">TradeTrainer</h1>
-          <p className="text-white/40 text-sm mt-1">Sign in to save your progress</p>
+          <p className="text-white/35 text-sm mt-1">Sign in to track your trading journey</p>
         </div>
 
-        <Card glass className="p-8 border-[rgba(74,222,128,0.2)] shadow-[0_0_30px_rgba(74,222,128,0.1)]">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        {/* Perk pills */}
+        <div className="flex justify-center gap-2 mb-6 flex-wrap">
+          {PERKS.map((p) => (
+            <span key={p.text} className="inline-flex items-center gap-1.5 bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.14)] text-white/50 text-[10px] font-bold px-2.5 py-1 rounded-full">
+              <span>{p.icon}</span>{p.text}
+            </span>
+          ))}
+        </div>
+
+        {/* Card */}
+        <div className="glass-dark rounded-3xl p-7 border border-[rgba(74,222,128,0.15)] shadow-[0_0_40px_rgba(74,222,128,0.08)]">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {/* Email */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-white/50 text-xs font-bold uppercase tracking-widest">Email</label>
+              <label className="text-white/40 text-[10px] font-black uppercase tracking-widest">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="trader@example.com"
-                className="bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)] rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#4ade80] focus:bg-[rgba(74,222,128,0.1)] transition-all text-sm"
+                className="bg-[rgba(74,222,128,0.04)] border border-[rgba(74,222,128,0.12)] rounded-xl px-4 py-3 text-white placeholder-white/15 focus:outline-none focus:border-[rgba(74,222,128,0.45)] focus:bg-[rgba(74,222,128,0.08)] transition-all text-sm font-medium"
               />
             </div>
 
+            {/* Password */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-white/50 text-xs font-bold uppercase tracking-widest">Password</label>
+              <label className="text-white/40 text-[10px] font-black uppercase tracking-widest">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)] rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#4ade80] focus:bg-[rgba(74,222,128,0.1)] transition-all text-sm"
+                className="bg-[rgba(74,222,128,0.04)] border border-[rgba(74,222,128,0.12)] rounded-xl px-4 py-3 text-white placeholder-white/15 focus:outline-none focus:border-[rgba(74,222,128,0.45)] focus:bg-[rgba(74,222,128,0.08)] transition-all text-sm font-medium"
               />
             </div>
 
+            {/* Error */}
             {error && (
-              <motion.p
+              <motion.div
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="text-amber-400 text-xs text-center bg-amber-400/10 rounded-lg px-3 py-2 border border-amber-400/20"
+                className="flex items-center gap-2 text-amber-300 text-xs bg-amber-400/[0.08] rounded-xl px-3 py-2.5 border border-amber-400/20"
               >
-                {error}
-              </motion.p>
+                <span>⚠️</span>{error}
+              </motion.div>
             )}
 
-            <Button
-              variant="primary"
-              size="lg"
-              type="submit"
-              className="w-full mt-2"
-              disabled={loading}
-            >
+            <Button variant="primary" size="lg" type="submit" className="w-full mt-1" disabled={loading}>
               {loading ? (
                 <span className="flex items-center gap-2">
                   <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                  Entering...
+                  Signing in...
                 </span>
-              ) : (
-                "Enter App →"
-              )}
+              ) : "Enter App →"}
             </Button>
+
+            <div className="relative flex items-center gap-3">
+              <div className="flex-1 h-px bg-white/[0.06]" />
+              <span className="text-white/20 text-[10px] font-bold uppercase tracking-widest">or</span>
+              <div className="flex-1 h-px bg-white/[0.06]" />
+            </div>
 
             <button
               type="button"
               onClick={handleSkip}
-              className="text-white/30 hover:text-white/60 text-xs text-center transition-colors"
+              className="w-full py-3 rounded-xl bg-[rgba(255,255,255,0.03)] border border-white/[0.06] text-white/45 hover:text-white/70 hover:bg-white/[0.06] text-sm font-bold transition-all"
             >
-              Skip login (demo mode)
+              Continue as Guest →
             </button>
           </form>
-        </Card>
+        </div>
 
-        <p className="text-white/20 text-xs text-center mt-6">
-          Enter any email — your XP &amp; streak are saved automatically.
+        <p className="text-white/15 text-xs text-center mt-5 leading-relaxed">
+          Enter any email — your XP &amp; progress are saved automatically.<br />
+          <span className="text-white/10">No real money involved. Educational platform only.</span>
         </p>
       </motion.div>
     </div>
