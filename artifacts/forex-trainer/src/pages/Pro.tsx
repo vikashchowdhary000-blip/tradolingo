@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button, Card } from "../components/shared";
 import type { CandleSpec } from "../data/questions";
+import { playTradingWin, playTradingLoss } from "../utils/sounds";
 
 // ─── Chart generation ─────────────────────────────────────────────────────────
 
@@ -183,6 +184,8 @@ export default function Pro({ onBack }: { onBack: () => void }) {
     setTradeResult(result);
     setScore((s) => ({ wins: s.wins + (result.outcome === "TP" ? 1 : 0), total: s.total + 1 }));
     setProState("result");
+    if (result.outcome === "TP") playTradingWin();
+    else if (result.outcome === "SL") playTradingLoss();
   };
 
   const trendLabel = useMemo(() => {

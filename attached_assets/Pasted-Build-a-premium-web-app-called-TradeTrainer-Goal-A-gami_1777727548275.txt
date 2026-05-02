@@ -1,0 +1,214 @@
+Build a premium web app called "TradeTrainer".
+
+Goal:
+A gamified trading learning platform that teaches complete beginners to advanced traders using an interactive, Duolingo-style system with a jungle-themed immersive UI.
+
+Tech Stack:
+- Next.js (App Router)
+- Tailwind CSS
+- Component-based architecture
+
+----------------------------------------
+
+🌿 GLOBAL DESIGN SYSTEM (IMPORTANT)
+
+Theme:
+- Jungle-inspired + fintech premium feel
+- Dark background: #020617
+- Gradient overlay: dark green (#064e3b)
+
+UI Style:
+- Glassmorphism cards (blur + transparency)
+- Soft glowing accents (green/blue)
+- Smooth animations and transitions
+
+Effects:
+- Floating particles (fireflies)
+- Subtle fog animation
+- Parallax scroll effect
+
+Rules:
+- Keep UI clean and readable
+- Avoid heavy images
+- Maintain fast performance
+
+----------------------------------------
+
+🌐 LANDING PAGE (SCROLL EXPERIENCE)
+
+Create a smooth scrolling landing page that feels like entering a jungle.
+
+Sections:
+
+1. Hero Section
+- Title: "Train Like a Real Trader"
+- Subtitle: "Master trading without risking real money"
+- CTA: "Start Learning"
+- Background animation (slow moving gradient + particles)
+
+2. Features Section
+- Learn step-by-step
+- Practice with real scenarios
+- AI feedback
+
+3. How It Works (visual path style)
+- Learn → Practice → Trade → Level Up
+
+4. Benefits Section
+- No money risk
+- Build discipline
+- Real trading mindset
+
+5. Final CTA
+- "Enter the Jungle"
+
+Scrolling should transition smoothly into login screen.
+
+----------------------------------------
+
+🔐 LOGIN PAGE
+
+- Centered glass card
+- Email + Password inputs
+- Button: "Enter App"
+- No real auth needed (simulate login)
+
+----------------------------------------
+
+🎯 LEVEL SELECTION SCREEN
+
+Title: "Choose Your Level"
+
+3 Cards:
+1. Beginner 🟢
+2. Pro 🔵
+3. Advanced 🔴 (locked or coming soon)
+
+Each card:
+- Short description
+- Button: Start
+
+----------------------------------------
+
+🟢 BEGINNER MODE (DUOLINGO STYLE)
+
+Core Flow:
+Lesson → Question → Feedback → Next
+
+Features:
+- One question per screen
+- Multiple choice answers
+- Instant feedback
+
+Game Mechanics:
+- XP system (+10 correct, -5 wrong)
+- Streak system 🔥
+- Lives (3 hearts ❤️)
+
+Levels:
+
+Level 0:
+- Buy vs Sell basics
+
+Level 1:
+- Bullish vs Bearish candles
+
+Level 2:
+- Trend basics
+
+Each level:
+- 3–5 questions
+- Unlock next level after completion
+
+----------------------------------------
+
+📊 QUESTION SCREEN
+
+Layout:
+- Top: hearts + progress
+- Center: question
+- Card: chart/image/text
+- Bottom: large answer buttons
+
+Animations:
+- Button hover scale
+- Smooth transitions
+
+----------------------------------------
+
+💬 FEEDBACK SYSTEM
+
+After answer:
+- Show Correct or Wrong
+- Show correct answer (if wrong)
+- Short explanation (1–2 lines)
+- Simple tip
+
+Add animations:
+- Correct → green glow
+- Wrong → slight shake + red flash
+
+----------------------------------------
+
+🔵 PRO MODE (TRADING SIMULATION)
+
+Goal:
+Teach real execution
+
+Features:
+- Chart placeholder or TradingView iframe
+- User can:
+   - Choose Buy/Sell
+   - Set Stop Loss (SL)
+   - Set Take Profit (TP)
+
+After trade:
+- Show result
+- Give feedback:
+   - Entry quality
+   - Risk management
+
+----------------------------------------
+
+🔴 ADVANCED MODE
+
+- Show "Coming Soon"
+- Premium locked UI
+
+----------------------------------------
+
+🌴 LEVEL MAP (JUNGLE PATH)
+
+Design:
+- Vertical path with connected nodes
+- Current level = glowing
+- Locked levels = fog effect
+
+----------------------------------------
+
+📦 COMPONENTS (REUSABLE)
+
+Create:
+- Button (buy/sell/primary)
+- Card (glass style)
+- Progress bar
+- Feedback box
+- Particle background
+
+----------------------------------------
+
+⚡ UX RULES
+
+- One action per screen
+- Big buttons
+- Fast response
+- Minimal text
+
+----------------------------------------
+
+🎯 FINAL INSTRUCTION
+
+- Focus on UI + flow first
+- Keep code clean and modular
+- Make it feel like a real startup product
+- Prioritize smooth animations and premium feel

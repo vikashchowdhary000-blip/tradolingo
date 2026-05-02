@@ -6,6 +6,7 @@ import LevelSelect from "./pages/LevelSelect";
 import Beginner from "./pages/Beginner";
 import Pro from "./pages/Pro";
 import Advanced from "./pages/Advanced";
+import AmbienceToggle from "./components/AmbienceToggle";
 
 type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced";
 
@@ -18,6 +19,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
+      <AmbienceToggle />
       <AnimatePresence mode="wait">
         {screen === "landing" && (
           <motion.div key="landing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>

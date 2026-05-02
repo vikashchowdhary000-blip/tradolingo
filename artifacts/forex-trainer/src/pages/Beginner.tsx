@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button, Fireflies } from "../components/shared";
 import { LEVELS } from "../data/questions";
+import { playCorrect, playWrong, playLevelComplete, playClick } from "../utils/sounds";
 
 const MAX_HEARTS = 3;
 const QUESTIONS_PER_LEVEL = 6;
@@ -202,6 +203,7 @@ function Quiz({
     const correct = i === q.correctIndex;
     setFeedback({ chosen: i, correct });
     if (correct) {
+      playCorrect();
       const bonus = streak * 2;
       const earned = XP_PER_CORRECT + bonus;
       setScore((s) => s + 1);
@@ -210,6 +212,7 @@ function Quiz({
       setXpEarned((x) => x + earned);
       onXPEarned(earned);
     } else {
+      playWrong();
       const nh = hearts - 1;
       setHearts(nh);
       setStreak(0);
@@ -345,6 +348,7 @@ export default function Beginner({ onBack }: { onBack: () => void }) {
   const handleComplete = (score: number, total: number, bestStreak: number, xpEarned: number) => {
     setResults({ score, total, bestStreak, xpEarned });
     setSubScreen("level-complete");
+    playLevelComplete();
   };
 
   return (
