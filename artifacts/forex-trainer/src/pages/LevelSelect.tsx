@@ -43,7 +43,7 @@ const MODES = [
 export default function LevelSelect({
   onSelect,
 }: {
-  onSelect: (mode: "beginner" | "pro" | "advanced") => void;
+  onSelect: (mode: "beginner" | "pro" | "advanced" | "chart") => void;
 }) {
   return (
     <div className="min-h-screen flex flex-col px-6 py-10 relative overflow-hidden bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
@@ -62,7 +62,7 @@ export default function LevelSelect({
         </motion.div>
 
         {/* Mode cards */}
-        <div className="grid sm:grid-cols-3 gap-6 flex-1">
+        <div className="grid sm:grid-cols-3 gap-6">
           {MODES.map((mode, i) => (
             <motion.div
               key={mode.id}
@@ -114,6 +114,42 @@ export default function LevelSelect({
             </motion.div>
           ))}
         </div>
+
+        {/* Live Chart banner */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4, duration: 0.4 }}
+          className="mt-6 relative flex flex-col sm:flex-row items-center gap-5 glass border border-[#f59e0b]/30 hover:border-[#f59e0b]/60 rounded-3xl px-6 py-5 hover:shadow-[0_0_25px_rgba(245,158,11,0.25)] transition-all group cursor-pointer hover:-translate-y-0.5"
+          onClick={() => onSelect("chart")}
+        >
+          {/* Live dot */}
+          <div className="absolute -top-3 left-6">
+            <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#f59e0b] text-[#060D06] shadow-lg">
+              <span className="w-1.5 h-1.5 bg-[#060D06] rounded-full animate-pulse" />
+              Live
+            </span>
+          </div>
+
+          <div className="text-4xl mt-1">📊</div>
+
+          <div className="flex-1 text-center sm:text-left">
+            <h3 className="text-lg font-black text-white mb-1">Live TradingView Chart</h3>
+            <p className="text-white/40 text-sm">Real-time charts for XAU/USD, EUR/USD, BTC/USD and more — practice reading price action on live data.</p>
+          </div>
+
+          <div className="flex flex-col items-center gap-2 shrink-0">
+            <div className="flex gap-2 text-xs text-white/30 font-semibold">
+              <span className="px-2 py-0.5 rounded bg-white/5">XAU/USD</span>
+              <span className="px-2 py-0.5 rounded bg-white/5">EUR/USD</span>
+              <span className="px-2 py-0.5 rounded bg-white/5">BTC/USD</span>
+            </div>
+            <Button variant="ghost" size="sm" className="border-[#f59e0b]/40 text-[#f59e0b] hover:bg-[#f59e0b]/10 w-full">
+              Open Chart →
+            </Button>
+          </div>
+        </motion.div>
+
       </div>
     </div>
   );

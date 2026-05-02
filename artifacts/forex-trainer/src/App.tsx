@@ -6,10 +6,11 @@ import LevelSelect from "./pages/LevelSelect";
 import Beginner from "./pages/Beginner";
 import Pro from "./pages/Pro";
 import Advanced from "./pages/Advanced";
+import ChartPage from "./pages/Chart";
 import AmbienceToggle from "./components/AmbienceToggle";
 import type { UserProfile } from "./lib/api";
 
-type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced";
+type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart";
 
 export default function App() {
   useEffect(() => {
@@ -60,6 +61,12 @@ export default function App() {
         {screen === "advanced" && (
           <motion.div key="advanced" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
             <Advanced onBack={() => setScreen("level-select")} />
+          </motion.div>
+        )}
+
+        {screen === "chart" && (
+          <motion.div key="chart" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+            <ChartPage onBack={() => setScreen("level-select")} />
           </motion.div>
         )}
       </AnimatePresence>
