@@ -7,6 +7,7 @@ import Beginner from "./pages/Beginner";
 import Pro from "./pages/Pro";
 import Advanced from "./pages/Advanced";
 import AmbienceToggle from "./components/AmbienceToggle";
+import type { UserProfile } from "./lib/api";
 
 type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced";
 
@@ -16,6 +17,7 @@ export default function App() {
   }, []);
 
   const [screen, setScreen] = useState<Screen>("landing");
+  const [user, setUser] = useState<UserProfile | null>(null);
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
@@ -29,7 +31,7 @@ export default function App() {
 
         {screen === "login" && (
           <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-            <Login onLogin={() => setScreen("level-select")} />
+            <Login onLogin={(profile) => { setUser(profile); setScreen("level-select"); }} />
           </motion.div>
         )}
 
@@ -41,7 +43,11 @@ export default function App() {
 
         {screen === "beginner" && (
           <motion.div key="beginner" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-            <Beginner onBack={() => setScreen("level-select")} />
+            <Beginner
+              onBack={() => setScreen("level-select")}
+              userId={user?.id}
+              initialXP={user?.xp ?? 0}
+            />
           </motion.div>
         )}
 

@@ -1,19 +1,34 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Button, Card, Fireflies } from "../components/shared";
+import { loginUser, type UserProfile } from "../lib/api";
 
-export default function Login({ onLogin }: { onLogin: () => void }) {
+export default function Login({ onLogin }: { onLogin: (user: UserProfile) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim()) { setError("Please enter your email."); return; }
     setLoading(true);
-    setTimeout(() => {
+    setError(null);
+    try {
+      const user = await loginUser(email.trim());
+      onLogin(user);
+    } catch (err) {
+      console.error("Login failed:", err);
+      setError("Could not connect — entering demo mode.");
+      // Graceful fallback: allow entry without a real DB user
+      setTimeout(() => onLogin({ id: 0, email: email.trim(), xp: 0, streak: 0 }), 800);
+    } finally {
       setLoading(false);
-      onLogin();
-    }, 900);
+    }
+  };
+
+  const handleSkip = () => {
+    onLogin({ id: 0, email: "demo@tradetrainer.app", xp: 0, streak: 0 });
   };
 
   return (
@@ -42,7 +57,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
         <div className="text-center mb-8">
           <div className="text-4xl mb-3 jungle-glow">📈</div>
           <h1 className="text-2xl font-black text-white text-glow-accent">TradeTrainer</h1>
-          <p className="text-white/40 text-sm mt-1">Sign in to continue learning</p>
+          <p className="text-white/40 text-sm mt-1">Sign in to save your progress</p>
         </div>
 
         <Card glass className="p-8 border-[rgba(74,222,128,0.2)] shadow-[0_0_30px_rgba(74,222,128,0.1)]">
@@ -69,6 +84,16 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
               />
             </div>
 
+            {error && (
+              <motion.p
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-amber-400 text-xs text-center bg-amber-400/10 rounded-lg px-3 py-2 border border-amber-400/20"
+              >
+                {error}
+              </motion.p>
+            )}
+
             <Button
               variant="primary"
               size="lg"
@@ -91,7 +116,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
 
             <button
               type="button"
-              onClick={onLogin}
+              onClick={handleSkip}
               className="text-white/30 hover:text-white/60 text-xs text-center transition-colors"
             >
               Skip login (demo mode)
@@ -100,7 +125,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
         </Card>
 
         <p className="text-white/20 text-xs text-center mt-6">
-          No real account required — this is a demo platform.
+          Enter any email — your XP &amp; streak are saved automatically.
         </p>
       </motion.div>
     </div>

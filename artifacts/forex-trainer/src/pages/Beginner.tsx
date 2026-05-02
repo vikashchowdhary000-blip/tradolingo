@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button, Fireflies } from "../components/shared";
 import { LEVELS } from "../data/questions";
 import { playCorrect, playWrong, playLevelComplete, playClick } from "../utils/sounds";
+import { submitAnswer } from "../lib/api";
 
 const MAX_HEARTS = 3;
 const QUESTIONS_PER_LEVEL = 6;
@@ -173,12 +174,14 @@ function GameOver({ onRetry }: { onRetry: () => void }) {
 
 function Quiz({
   levelId,
+  userId,
   onComplete,
   onGameOver,
   onBack,
   onXPEarned,
 }: {
   levelId: number;
+  userId?: number;
   onComplete: (score: number, total: number, bestStreak: number, xp: number) => void;
   onGameOver: () => void;
   onBack: () => void;
@@ -221,7 +224,16 @@ function Quiz({
         setTimeout(() => onGameOver(), 1400);
       }
     }
-  }, [feedback, dying, q, streak, hearts, onGameOver, onXPEarned]);
+    // Persist to database in background (fire-and-forget)
+    if (userId) {
+      submitAnswer({
+        userId,
+        questionId: `level${levelId}_q${qi}`,
+        selectedAnswer: i,
+        correct: i === q.correctIndex,
+      }).catch(() => {}); // silent — local state is the source of truth for UI
+    }
+  }, [feedback, dying, q, streak, hearts, onGameOver, onXPEarned, userId, levelId, qi]);
 
   const handleNext = useCallback(() => {
     if (dying) return;
@@ -334,11 +346,19 @@ function Quiz({
 
 // ─── Beginner Root ────────────────────────────────────────────────────────────
 
-export default function Beginner({ onBack }: { onBack: () => void }) {
+export default function Beginner({
+  onBack,
+  userId,
+  initialXP = 0,
+}: {
+  onBack: () => void;
+  userId?: number;
+  initialXP?: number;
+}) {
   const [subScreen, setSubScreen] = useState<SubScreen>("level-list");
   const [selectedLevel, setSelectedLevel] = useState(0);
   const [results, setResults] = useState({ score: 0, total: 0, bestStreak: 0, xpEarned: 0 });
-  const [totalXP, setTotalXP] = useState(0);
+  const [totalXP, setTotalXP] = useState(initialXP);
   const xpLevel = Math.floor(totalXP / XP_PER_LEVEL) + 1;
 
   const handleXPEarned = useCallback((xp: number) => {
@@ -359,6 +379,7 @@ export default function Beginner({ onBack }: { onBack: () => void }) {
       {subScreen === "quiz" && (
         <Quiz
           levelId={selectedLevel}
+          userId={userId}
           onComplete={handleComplete}
           onGameOver={() => setSubScreen("game-over")}
           onBack={() => setSubScreen("level-list")}

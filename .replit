@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -30,3 +30,12 @@ externalPort = 80
 [[ports]]
 localPort = 20978
 externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+NEXT_PUBLIC_SUPABASE_URL = "ihlsdcidlyehulqycabw"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlobHNkY2lkbHllaHVscXljYWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3Mjc5OTYsImV4cCI6MjA5MzMwMzk5Nn0._9dMPnubnOge3b1trFrhCqKCvmnhpJ8CADS-WpHzn2k"
+
+[nix]
+channel = "stable-25_05"
