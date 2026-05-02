@@ -1,0 +1,117 @@
+Upgrade Beginner Mode into a structured learning system.
+
+----------------------------------------
+
+GOAL:
+Each level must have:
+1. Lesson Page (teaching content)
+2. Quiz Page (questions based ONLY on lesson)
+3. Feedback Page (explanation of answers)
+
+----------------------------------------
+
+STEP 1: LEVEL STRUCTURE
+
+Create levels:
+Level 0 → Level 5
+
+Each level contains:
+- title
+- lessonContent
+- questions[]
+
+----------------------------------------
+
+STEP 2: LESSON PAGE DESIGN
+
+Create a clean, eye-catching lesson page.
+
+UI Requirements:
+- Dark theme
+- Large headings
+- Simple language
+- Short sections (no long paragraphs)
+- Icons or emojis for clarity
+- Highlight important points
+
+Sections example:
+- Title
+- What you will learn
+- Core explanation
+- Key rules
+- Example
+
+----------------------------------------
+
+STEP 3: QUIZ SYSTEM
+
+After lesson, show quiz:
+
+Rules:
+- Only ask what was taught
+- 3–5 questions per level
+- Multiple choice
+- Clear and simple wording
+
+----------------------------------------
+
+STEP 4: ANSWER FEEDBACK (VERY IMPORTANT)
+
+After user selects answer:
+- Always show correct answer
+- Show reason WHY it is correct
+- If wrong → explain mistake simply
+
+----------------------------------------
+
+STEP 5: PROGRESSION
+
+- User must complete quiz to unlock next level
+- Store progress (level, score)
+- Show progress bar
+
+----------------------------------------
+
+STEP 6: UI FLOW
+
+Lesson Page → "Start Quiz" button → Quiz → Results → "Next Level"
+
+----------------------------------------
+
+STEP 7: SAMPLE LEVEL CONTENT
+
+Level 0: What is Forex
+- What is trading
+- What is XAUUSD
+- Buy vs Sell
+
+Level 1: Candles
+- What is a candle
+- Body vs wick
+- Bullish vs bearish
+
+Level 2: Trend
+- Uptrend / Downtrend / Range
+
+Level 3: Support & Resistance
+
+Level 4: Entry Basics
+
+Level 5: Risk Management
+
+----------------------------------------
+
+IMPORTANT:
+
+- Keep language beginner-friendly
+- Avoid complex jargon
+- Focus on clarity over quantity
+- Make UI feel like a game
+
+----------------------------------------
+
+FINAL RESULT:
+
+- Beginner learns step-by-step
+- Quiz reinforces learning
+- User feels progress and clarity
