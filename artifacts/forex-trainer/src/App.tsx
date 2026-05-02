@@ -60,7 +60,7 @@ const LEVELS: { id: number; title: string; subtitle: string; icon: string; quest
           "You are buying the quote currency",
         ],
         correctIndex: 2,
-        explanation: "SELL (going short) means you expect the base currency to fall in value — you profit when price drops.",
+        explanation: "SELL (going short) means you expect the base currency to fall — you profit when price drops.",
       },
       {
         id: "l0-q3",
@@ -123,7 +123,7 @@ const LEVELS: { id: number; title: string; subtitle: string; icon: string; quest
         prompt: "Is this candle BULLISH or BEARISH?",
         options: ["Bullish (price went up)", "Bearish (price went down)"],
         correctIndex: 0,
-        explanation: "A green/white candle closes HIGHER than it opens — that's bullish. Buyers were in control.",
+        explanation: "A green candle closes HIGHER than it opens — that's bullish. Buyers were in control.",
         candleData: [{ open: 40, high: 80, low: 25, close: 75 }],
       },
       {
@@ -132,7 +132,7 @@ const LEVELS: { id: number; title: string; subtitle: string; icon: string; quest
         prompt: "Is this candle BULLISH or BEARISH?",
         options: ["Bullish (price went up)", "Bearish (price went down)"],
         correctIndex: 1,
-        explanation: "A red/dark candle closes LOWER than it opens — that's bearish. Sellers were in control.",
+        explanation: "A red candle closes LOWER than it opens — that's bearish. Sellers were in control.",
         candleData: [{ open: 75, high: 85, low: 20, close: 30 }],
       },
       {
@@ -154,7 +154,7 @@ const LEVELS: { id: number; title: string; subtitle: string; icon: string; quest
         prompt: "What trend do these candles show?",
         options: ["Uptrend (bullish)", "Downtrend (bearish)", "Sideways (neutral)", "A reversal"],
         correctIndex: 0,
-        explanation: "Three consecutive green candles, each closing higher than the last, form an uptrend — buyers are consistently in control.",
+        explanation: "Three consecutive green candles, each closing higher, form an uptrend — buyers are consistently in control.",
         candleData: [
           { open: 30, high: 50, low: 25, close: 45 },
           { open: 45, high: 65, low: 40, close: 60 },
@@ -167,7 +167,7 @@ const LEVELS: { id: number; title: string; subtitle: string; icon: string; quest
         prompt: "What trend do these candles show?",
         options: ["Uptrend (bullish)", "Downtrend (bearish)", "Sideways (neutral)", "A reversal"],
         correctIndex: 1,
-        explanation: "Three consecutive red candles, each closing lower than the last, form a downtrend — sellers are driving price lower.",
+        explanation: "Three consecutive red candles, each closing lower, form a downtrend — sellers are driving price lower.",
         candleData: [
           { open: 75, high: 80, low: 55, close: 60 },
           { open: 60, high: 65, low: 40, close: 45 },
@@ -182,10 +182,711 @@ const LEVELS: { id: number; title: string; subtitle: string; icon: string; quest
           "Strong buying pressure — go BUY",
           "Price tried to rally but sellers pushed it back down — potential bearish signal",
           "The market is closed",
-          "Price will continue rising",
+          "Price will definitely continue rising",
         ],
         correctIndex: 1,
         explanation: "A long upper wick means buyers pushed price high, but sellers rejected it and forced it back down — a sign of selling pressure.",
+      },
+    ],
+  },
+  {
+    id: 2,
+    title: "Support & Resistance",
+    subtitle: "Key price levels every trader must know",
+    icon: "⚡",
+    questions: [
+      {
+        id: "l2-q1",
+        type: "text",
+        prompt: "What is a SUPPORT level?",
+        options: [
+          "A price level where selling pressure overwhelms buyers",
+          "A price level where buying pressure prevents further decline",
+          "The highest price ever reached",
+          "A moving average line",
+        ],
+        correctIndex: 1,
+        explanation: "Support is a price floor where demand is strong enough to stop price falling further — buyers step in and push price back up.",
+      },
+      {
+        id: "l2-q2",
+        type: "text",
+        prompt: "What is a RESISTANCE level?",
+        options: [
+          "A price ceiling where selling pressure stops price rising further",
+          "A price floor where buying pressure is strongest",
+          "The lowest price in the last 24 hours",
+          "A broker's commission level",
+        ],
+        correctIndex: 0,
+        explanation: "Resistance is a price ceiling — sellers overwhelm buyers at that level, causing price to reverse downward.",
+      },
+      {
+        id: "l2-q3",
+        type: "text",
+        prompt: "Price has bounced off 1.0850 three times without breaking below. This level is most likely...",
+        options: ["Strong resistance", "Strong support", "A random price", "A take-profit level"],
+        correctIndex: 1,
+        explanation: "If price bounces from the same level multiple times, that level is confirmed as strong support — buyers defend it repeatedly.",
+      },
+      {
+        id: "l2-q4",
+        type: "text",
+        prompt: "Old resistance that has been broken often becomes...",
+        options: ["Irrelevant", "New support", "New resistance again", "A stop-loss target"],
+        correctIndex: 1,
+        explanation: "This is called 'role reversal' — once price breaks above resistance, that level often becomes new support as previous sellers become buyers.",
+      },
+      {
+        id: "l2-q5",
+        type: "text",
+        prompt: "Price is approaching a strong resistance zone. What is the safer trade idea?",
+        options: [
+          "BUY aggressively — price will break through",
+          "SELL or wait for confirmation of a rejection at resistance",
+          "Ignore the resistance level",
+          "Double your lot size",
+        ],
+        correctIndex: 1,
+        explanation: "Trading near resistance requires caution. Waiting for a rejection (e.g. bearish candle) before selling reduces risk.",
+      },
+      {
+        id: "l2-q6",
+        type: "text",
+        prompt: "Which of these makes a support or resistance level STRONGER?",
+        options: [
+          "Price only touching it once",
+          "Multiple touches and bounces over time",
+          "It being a round number like 1.2000",
+          "Both B and C",
+        ],
+        correctIndex: 3,
+        explanation: "Levels are stronger when they've been tested multiple times AND are round numbers — psychological price points that attract more orders.",
+      },
+    ],
+  },
+  {
+    id: 3,
+    title: "Pips & Spreads",
+    subtitle: "Measure price moves and trading costs",
+    icon: "📏",
+    questions: [
+      {
+        id: "l3-q1",
+        type: "text",
+        prompt: "What is a PIP in forex?",
+        options: [
+          "A trading platform tool",
+          "The smallest standard price movement in a currency pair",
+          "A type of currency pair",
+          "The broker's profit margin",
+        ],
+        correctIndex: 1,
+        explanation: "A pip (percentage in point) is the smallest standard price move. For most pairs like EUR/USD, 1 pip = 0.0001 (the 4th decimal place).",
+      },
+      {
+        id: "l3-q2",
+        type: "text",
+        prompt: "EUR/USD moves from 1.0850 to 1.0900. How many pips did it move?",
+        options: ["5 pips", "50 pips", "500 pips", "0.005 pips"],
+        correctIndex: 1,
+        explanation: "1.0900 − 1.0850 = 0.0050, which equals 50 pips. Each 0.0001 = 1 pip.",
+      },
+      {
+        id: "l3-q3",
+        type: "text",
+        prompt: "What is the SPREAD in forex?",
+        options: [
+          "The difference between the buy (ask) and sell (bid) price",
+          "The total profit from a trade",
+          "The number of pips price moved today",
+          "The distance to your stop loss",
+        ],
+        correctIndex: 0,
+        explanation: "The spread is the gap between the Ask (buy) and Bid (sell) price — it's the broker's built-in commission on every trade.",
+      },
+      {
+        id: "l3-q4",
+        type: "text",
+        prompt: "EUR/USD bid is 1.0850, ask is 1.0852. What is the spread?",
+        options: ["0.2 pips", "2 pips", "20 pips", "1.0852 pips"],
+        correctIndex: 1,
+        explanation: "Spread = Ask − Bid = 1.0852 − 1.0850 = 0.0002 = 2 pips. You pay this cost the moment you enter a trade.",
+      },
+      {
+        id: "l3-q5",
+        type: "text",
+        prompt: "You open a BUY trade with a 3-pip spread. How many pips must price move UP before you break even?",
+        options: ["0 pips", "1 pip", "3 pips", "30 pips"],
+        correctIndex: 2,
+        explanation: "You instantly start 3 pips in the red due to the spread. Price must rise 3 pips just to reach break even.",
+      },
+      {
+        id: "l3-q6",
+        type: "text",
+        prompt: "Which pair typically has a LOWER spread?",
+        options: [
+          "An exotic pair like USD/TRY",
+          "A major pair like EUR/USD",
+          "Both have the same spread",
+          "Spread doesn't exist in forex",
+        ],
+        correctIndex: 1,
+        explanation: "Major pairs like EUR/USD have the most liquidity — more buyers and sellers means tighter spreads (sometimes below 1 pip). Exotic pairs can have 50+ pip spreads.",
+      },
+    ],
+  },
+  {
+    id: 4,
+    title: "Trend Lines",
+    subtitle: "Identify market direction with trend lines",
+    icon: "📈",
+    questions: [
+      {
+        id: "l4-q1",
+        type: "text",
+        prompt: "An UPTREND is defined by...",
+        options: [
+          "Lower highs and lower lows",
+          "Higher highs and higher lows",
+          "Equal highs and equal lows",
+          "Randomly moving prices",
+        ],
+        correctIndex: 1,
+        explanation: "An uptrend forms when each price swing makes a HIGHER HIGH and a HIGHER LOW — the market is steadily climbing.",
+      },
+      {
+        id: "l4-q2",
+        type: "text",
+        prompt: "A DOWNTREND is defined by...",
+        options: [
+          "Higher highs and higher lows",
+          "Lower highs and lower lows",
+          "Price moving sideways",
+          "Three consecutive green candles",
+        ],
+        correctIndex: 1,
+        explanation: "A downtrend forms when each swing makes a LOWER HIGH and a LOWER LOW — the market is progressively falling.",
+      },
+      {
+        id: "l4-q3",
+        type: "candle-trend",
+        prompt: "Looking at these candles, what is the market doing?",
+        options: ["Making higher highs and higher lows — uptrend", "Making lower highs and lower lows — downtrend", "Ranging sideways", "Reversing trend"],
+        correctIndex: 0,
+        explanation: "Each candle closes higher and the lows are rising — a classic uptrend structure with higher highs and higher lows.",
+        candleData: [
+          { open: 20, high: 38, low: 15, close: 35 },
+          { open: 35, high: 55, low: 32, close: 52 },
+          { open: 52, high: 75, low: 48, close: 72 },
+        ],
+      },
+      {
+        id: "l4-q4",
+        type: "text",
+        prompt: "The trend is your friend' means...",
+        options: [
+          "Always trade against the current trend",
+          "It's safer to trade in the direction of the trend than against it",
+          "Trends never reverse",
+          "You should only trade when there is no trend",
+        ],
+        correctIndex: 1,
+        explanation: "Trading in the direction of the trend puts momentum on your side. Counter-trend trading is riskier and requires more skill.",
+      },
+      {
+        id: "l4-q5",
+        type: "text",
+        prompt: "An uptrend TREND LINE is drawn by connecting...",
+        options: [
+          "The highest peaks of each rally",
+          "The lowest swing lows (higher lows)",
+          "The opening prices",
+          "The 50-day moving average points",
+        ],
+        correctIndex: 1,
+        explanation: "An uptrend line is drawn below price, connecting rising swing lows. It acts as dynamic support — a bounce off it is often a BUY signal.",
+      },
+      {
+        id: "l4-q6",
+        type: "text",
+        prompt: "Price has been in an uptrend but makes a LOWER LOW for the first time. This suggests...",
+        options: [
+          "The trend is stronger than ever",
+          "A potential trend reversal or weakening — caution is needed",
+          "A guaranteed short-selling opportunity",
+          "Nothing significant",
+        ],
+        correctIndex: 1,
+        explanation: "A lower low breaks the uptrend structure. It doesn't guarantee a reversal, but it's a warning sign that the trend may be losing momentum.",
+      },
+    ],
+  },
+  {
+    id: 5,
+    title: "Risk Management",
+    subtitle: "Protect your capital with smart rules",
+    icon: "🛡",
+    questions: [
+      {
+        id: "l5-q1",
+        type: "text",
+        prompt: "What is a STOP LOSS?",
+        options: [
+          "A strategy to double down when losing",
+          "An order that automatically closes your trade at a predetermined loss level",
+          "The maximum profit target",
+          "A tool to prevent slippage",
+        ],
+        correctIndex: 1,
+        explanation: "A stop loss is your safety net — it automatically exits your trade if price moves against you to a set level, limiting your loss.",
+      },
+      {
+        id: "l5-q2",
+        type: "text",
+        prompt: "What is a TAKE PROFIT?",
+        options: [
+          "An order that locks in your profit by closing the trade at a target price",
+          "A tax on trading profits",
+          "A way to increase your position size",
+          "The spread charged by the broker",
+        ],
+        correctIndex: 0,
+        explanation: "A take profit automatically closes your trade when price reaches your target, securing your gains without needing to watch the screen.",
+      },
+      {
+        id: "l5-q3",
+        type: "text",
+        prompt: "The 1% rule means...",
+        options: [
+          "Only 1% of your trades should be winners",
+          "Never risk more than 1% of your account on a single trade",
+          "Always aim for 1% profit per trade",
+          "Open 1 trade per day maximum",
+        ],
+        correctIndex: 1,
+        explanation: "The 1% rule protects your account from ruin — even with 10 consecutive losses, you'd still have 90%+ of your capital. Risking more amplifies drawdowns dangerously.",
+      },
+      {
+        id: "l5-q4",
+        type: "text",
+        prompt: "What does RISK:REWARD ratio of 1:2 mean?",
+        options: [
+          "You risk 2 pips to make 1 pip",
+          "You risk 1 unit to potentially make 2 units",
+          "You win 2 out of every 3 trades",
+          "Your stop loss is twice your take profit",
+        ],
+        correctIndex: 1,
+        explanation: "A 1:2 risk:reward means for every $100 you risk, you target $200 profit. With 1:2, you can be right less than 50% of the time and still be profitable.",
+      },
+      {
+        id: "l5-q5",
+        type: "text",
+        prompt: "You have a $10,000 account. Using the 1% rule, what's the max you should risk per trade?",
+        options: ["$10", "$100", "$1,000", "$500"],
+        correctIndex: 1,
+        explanation: "$10,000 × 1% = $100. This keeps any single loss small relative to your total capital.",
+      },
+      {
+        id: "l5-q6",
+        type: "text",
+        prompt: "Which approach is MORE dangerous for long-term trading?",
+        options: [
+          "Always using a stop loss",
+          "Trading without a stop loss and hoping price recovers",
+          "Using a 1:2 risk:reward ratio",
+          "Risking 1% per trade",
+        ],
+        correctIndex: 1,
+        explanation: "Trading without a stop loss exposes you to unlimited losses. One bad trade without a stop can wipe out months of gains — or your entire account.",
+      },
+    ],
+  },
+  {
+    id: 6,
+    title: "Currency Pairs",
+    subtitle: "Majors, minors, and exotic pairs",
+    icon: "💱",
+    questions: [
+      {
+        id: "l6-q1",
+        type: "text",
+        prompt: "In the pair EUR/USD, which is the BASE currency?",
+        options: ["USD", "EUR", "Both equally", "Neither — it depends on the trade direction"],
+        correctIndex: 1,
+        explanation: "The BASE currency is always the first one in the pair. EUR/USD means you're buying or selling EUR against the dollar.",
+      },
+      {
+        id: "l6-q2",
+        type: "text",
+        prompt: "Which of these is a MAJOR currency pair?",
+        options: ["EUR/TRY", "GBP/JPY", "EUR/USD", "AUD/NZD"],
+        correctIndex: 2,
+        explanation: "Major pairs all involve USD paired with another top currency (EUR, GBP, JPY, CHF, AUD, CAD, NZD). EUR/USD is the most traded pair in the world.",
+      },
+      {
+        id: "l6-q3",
+        type: "text",
+        prompt: "What makes a pair EXOTIC?",
+        options: [
+          "It involves two major currencies",
+          "It pairs a major currency with a currency from an emerging or smaller economy",
+          "It has very low spreads",
+          "It is traded only on weekends",
+        ],
+        correctIndex: 1,
+        explanation: "Exotic pairs (like USD/MXN or EUR/TRY) mix a major currency with an emerging market currency. They have higher spreads and more volatility.",
+      },
+      {
+        id: "l6-q4",
+        type: "text",
+        prompt: "EUR/USD is at 1.1000. This means...",
+        options: [
+          "1 USD buys 1.1000 EUR",
+          "1 EUR buys 1.1000 USD",
+          "The spread is 1.1000 pips",
+          "Price has moved 1.1000 pips today",
+        ],
+        correctIndex: 1,
+        explanation: "The quote shows how much of the QUOTE currency (USD) you get for 1 unit of the BASE currency (EUR). At 1.1000, 1 EUR = 1.10 USD.",
+      },
+      {
+        id: "l6-q5",
+        type: "text",
+        prompt: "A CROSS pair is...",
+        options: [
+          "Any pair that includes USD",
+          "A pair that doesn't include USD (e.g. EUR/GBP)",
+          "A pair traded across two exchanges",
+          "A pair with opposite correlation to EUR/USD",
+        ],
+        correctIndex: 1,
+        explanation: "Cross pairs (minors) don't include USD — like EUR/GBP, GBP/JPY, EUR/JPY. They often have wider spreads than majors.",
+      },
+      {
+        id: "l6-q6",
+        type: "text",
+        prompt: "Which pair is generally the MOST liquid and has the TIGHTEST spread?",
+        options: ["USD/ZAR", "EUR/USD", "GBP/JPY", "USD/TRY"],
+        correctIndex: 1,
+        explanation: "EUR/USD accounts for roughly 30% of all daily forex volume — the most liquid pair in the world, resulting in the tightest spreads.",
+      },
+    ],
+  },
+  {
+    id: 7,
+    title: "Moving Averages",
+    subtitle: "Smooth price data to find trends",
+    icon: "〰",
+    questions: [
+      {
+        id: "l7-q1",
+        type: "text",
+        prompt: "What does a Moving Average (MA) do?",
+        options: [
+          "Predicts the exact future price",
+          "Smooths out price data to reveal the underlying trend",
+          "Shows the current bid-ask spread",
+          "Calculates your trade profit automatically",
+        ],
+        correctIndex: 1,
+        explanation: "A moving average averages the closing prices over N periods, filtering out short-term noise to show the broader trend direction.",
+      },
+      {
+        id: "l7-q2",
+        type: "text",
+        prompt: "The 50-period MA is ABOVE the 200-period MA. This is known as...",
+        options: ["A death cross — bearish signal", "A golden cross — bullish signal", "A doji pattern", "A support break"],
+        correctIndex: 1,
+        explanation: "When the fast MA (50) crosses above the slow MA (200), it's called a Golden Cross — widely seen as a long-term bullish signal.",
+      },
+      {
+        id: "l7-q3",
+        type: "text",
+        prompt: "The 50-period MA crosses BELOW the 200-period MA. This is called...",
+        options: ["A golden cross — bullish", "A death cross — bearish signal", "Support confirmation", "A trend continuation"],
+        correctIndex: 1,
+        explanation: "A Death Cross occurs when the fast MA falls below the slow MA — it signals that momentum has turned bearish over the longer term.",
+      },
+      {
+        id: "l7-q4",
+        type: "text",
+        prompt: "What is the key difference between SMA and EMA?",
+        options: [
+          "SMA only works for stocks, EMA for forex",
+          "EMA gives more weight to recent prices, making it faster to react",
+          "SMA is more accurate than EMA always",
+          "They produce identical results",
+        ],
+        correctIndex: 1,
+        explanation: "The Exponential Moving Average (EMA) weights recent prices more heavily, so it reacts faster to price changes than the Simple Moving Average (SMA).",
+      },
+      {
+        id: "l7-q5",
+        type: "text",
+        prompt: "Price is above the 200 MA. What does this generally indicate?",
+        options: [
+          "The market is in a long-term bearish trend",
+          "The market is in a long-term bullish trend",
+          "Price is about to crash",
+          "The MA is broken and irrelevant",
+        ],
+        correctIndex: 1,
+        explanation: "When price trades above the 200 MA, the long-term trend is considered bullish. Many institutional traders use the 200 MA as a key directional filter.",
+      },
+      {
+        id: "l7-q6",
+        type: "text",
+        prompt: "Moving averages are LAGGING indicators. This means...",
+        options: [
+          "They show data from the future",
+          "They are based on past prices and react after the move has started",
+          "They are unreliable and should never be used",
+          "They only work on daily charts",
+        ],
+        correctIndex: 1,
+        explanation: "MAs lag because they're calculated from historical data. They confirm trends rather than predict them — useful for filtering noise, not for precise entries.",
+      },
+    ],
+  },
+  {
+    id: 8,
+    title: "Chart Patterns",
+    subtitle: "Recognize high-probability setups",
+    icon: "🔷",
+    questions: [
+      {
+        id: "l8-q1",
+        type: "text",
+        prompt: "A DOUBLE TOP pattern signals...",
+        options: [
+          "Price will continue rising strongly",
+          "A potential bearish reversal after two failed attempts at the same high",
+          "Strong support below price",
+          "A continuation of the uptrend",
+        ],
+        correctIndex: 1,
+        explanation: "A Double Top (M-shape) forms when price fails twice to break a resistance level — sellers defended that high twice, signaling a likely reversal down.",
+      },
+      {
+        id: "l8-q2",
+        type: "text",
+        prompt: "A DOUBLE BOTTOM pattern signals...",
+        options: [
+          "A likely continuation lower",
+          "A potential bullish reversal after two failed attempts to break a support low",
+          "Strong resistance above price",
+          "An exhausted downtrend that will continue",
+        ],
+        correctIndex: 1,
+        explanation: "A Double Bottom (W-shape) forms when price bounces twice from the same support level — buyers defended it twice, signaling a likely reversal up.",
+      },
+      {
+        id: "l8-q3",
+        type: "candle-trend",
+        prompt: "What does this candle formation suggest? (Small body, long wick above)",
+        options: ["Bullish continuation — BUY", "Bearish rejection — sellers pushed price down from highs", "Neutral — no signal", "A breakout to the upside"],
+        correctIndex: 1,
+        explanation: "A small body with a long upper wick (shooting star / pin bar) shows buyers tried to push higher but were rejected — often a bearish reversal signal.",
+        candleData: [{ open: 55, high: 90, low: 50, close: 58 }],
+      },
+      {
+        id: "l8-q4",
+        type: "candle-trend",
+        prompt: "What does this hammer candle suggest?",
+        options: ["Bearish continuation — SELL", "Bullish reversal signal — sellers failed, buyers took over", "Strong downtrend continues", "No meaningful signal"],
+        correctIndex: 1,
+        explanation: "A hammer has a small body at the top and a long lower wick — sellers pushed price low but buyers surged back and closed near the open. Often a bullish reversal signal.",
+        candleData: [{ open: 60, high: 65, low: 20, close: 58 }],
+      },
+      {
+        id: "l8-q5",
+        type: "text",
+        prompt: "What is a FLAG pattern?",
+        options: [
+          "A sharp reversal against the trend",
+          "A brief consolidation (small range) after a strong move, before continuing in the same direction",
+          "Three candles in the opposite direction",
+          "A breakout with high volume",
+        ],
+        correctIndex: 1,
+        explanation: "A flag is a short pause after a strong move — price consolidates in a tight range before the trend resumes. It's a continuation pattern, not a reversal.",
+      },
+      {
+        id: "l8-q6",
+        type: "text",
+        prompt: "A HEAD AND SHOULDERS pattern signals...",
+        options: [
+          "A strong uptrend continuation",
+          "A major bearish reversal when the neckline breaks",
+          "A sideways market with no direction",
+          "A guaranteed profit opportunity",
+        ],
+        correctIndex: 1,
+        explanation: "Head & Shoulders (left shoulder, higher head, lower right shoulder) is one of the most reliable reversal patterns. Breaking the neckline confirms the reversal down.",
+      },
+    ],
+  },
+  {
+    id: 9,
+    title: "Market Sessions",
+    subtitle: "When the world's markets are open",
+    icon: "🌍",
+    questions: [
+      {
+        id: "l9-q1",
+        type: "text",
+        prompt: "The forex market is open...",
+        options: [
+          "Monday to Friday, 9am to 5pm",
+          "24 hours a day, 5 days a week",
+          "24 hours a day, 7 days a week",
+          "Only during US trading hours",
+        ],
+        correctIndex: 1,
+        explanation: "Forex trades 24/5 — it follows the sun across time zones, from Sydney open on Monday to New York close on Friday.",
+      },
+      {
+        id: "l9-q2",
+        type: "text",
+        prompt: "Which trading session has the MOST volatility and volume overall?",
+        options: ["Tokyo Session", "Sydney Session", "London Session", "New York Session"],
+        correctIndex: 2,
+        explanation: "London is the world's largest forex trading hub — approximately 34% of all forex volume is traded during London hours, making it the most active session.",
+      },
+      {
+        id: "l9-q3",
+        type: "text",
+        prompt: "The LONDON–NEW YORK overlap (roughly 13:00–17:00 UTC) is significant because...",
+        options: [
+          "It's the quietest time to trade",
+          "It combines the two biggest sessions, creating the highest liquidity and volatility of the day",
+          "Spreads are widest during this period",
+          "Only USD pairs move during this overlap",
+        ],
+        correctIndex: 1,
+        explanation: "The London-NY overlap is the most active 4-hour window in forex — both major financial centers are open simultaneously, maximizing volume and movement.",
+      },
+      {
+        id: "l9-q4",
+        type: "text",
+        prompt: "Which pairs are most active during the TOKYO session?",
+        options: ["EUR/USD and GBP/USD", "USD/JPY, AUD/USD, and NZD/USD", "EUR/GBP and USD/CHF", "All pairs are equally active"],
+        correctIndex: 1,
+        explanation: "Asian session activity centers on JPY, AUD, and NZD pairs — currencies linked to Asia-Pacific economies. EUR/USD is quieter during this time.",
+      },
+      {
+        id: "l9-q5",
+        type: "text",
+        prompt: "What typically happens to spreads when the market OPENS after the weekend?",
+        options: [
+          "Spreads are at their tightest — best time to trade",
+          "Spreads can be wider due to lower liquidity and potential gap risk",
+          "Spreads are the same as during peak hours",
+          "Spreads don't exist at market open",
+        ],
+        correctIndex: 1,
+        explanation: "At the Monday open (Sydney), liquidity is lower and weekend news can cause gaps. Spreads widen temporarily and prices can jump unpredictably.",
+      },
+      {
+        id: "l9-q6",
+        type: "text",
+        prompt: "A 'gap' in forex occurs when...",
+        options: [
+          "The spread is unusually tight",
+          "Price opens significantly higher or lower than it closed, leaving a space on the chart",
+          "Two candles have the same closing price",
+          "Volume drops to zero",
+        ],
+        correctIndex: 1,
+        explanation: "Gaps happen over weekends or major news events when price 'jumps' — the market closed at one level and reopened at another without trading in between.",
+      },
+    ],
+  },
+  {
+    id: 10,
+    title: "Trading Psychology",
+    subtitle: "The mindset behind consistent profits",
+    icon: "🧠",
+    questions: [
+      {
+        id: "l10-q1",
+        type: "text",
+        prompt: "What is FOMO in trading?",
+        options: [
+          "A type of chart indicator",
+          "Fear Of Missing Out — entering trades impulsively because you don't want to miss a move",
+          "A risk management strategy",
+          "The acronym for a forex trading platform",
+        ],
+        correctIndex: 1,
+        explanation: "FOMO causes traders to chase trades that have already moved — often buying at the top or selling at the bottom. It's one of the most costly emotional traps.",
+      },
+      {
+        id: "l10-q2",
+        type: "text",
+        prompt: "REVENGE TRADING refers to...",
+        options: [
+          "Shorting a pair you previously went long on",
+          "Jumping back into the market impulsively after a loss to 'win it back'",
+          "A strategy for recovering from drawdowns",
+          "Trading the same pair twice in one day",
+        ],
+        correctIndex: 1,
+        explanation: "Revenge trading is emotionally driven — you're not following your plan, you're reacting. It often leads to bigger losses as you abandon risk rules.",
+      },
+      {
+        id: "l10-q3",
+        type: "text",
+        prompt: "What is OVERTRADING?",
+        options: [
+          "Using too large a position size",
+          "Opening too many trades or trading too frequently, often outside your strategy rules",
+          "Trading on too many platforms at once",
+          "Holding a trade for too long",
+        ],
+        correctIndex: 1,
+        explanation: "Overtrading happens when emotion drives you to open trades without proper setups — it racks up spread costs and increases risk exposure well beyond your plan.",
+      },
+      {
+        id: "l10-q4",
+        type: "text",
+        prompt: "A trading PLAN is important because...",
+        options: [
+          "It guarantees profits on every trade",
+          "It removes emotional decision-making by defining rules for entry, exit, and risk in advance",
+          "Brokers require it by law",
+          "It predicts which way the market will move",
+        ],
+        correctIndex: 1,
+        explanation: "A trading plan keeps you disciplined — by defining your rules before you enter a trade, you reduce the impact of fear and greed on your decisions.",
+      },
+      {
+        id: "l10-q5",
+        type: "text",
+        prompt: "You enter a trade and it moves against you. The psychologically CORRECT response is...",
+        options: [
+          "Move your stop loss further away to give it more room",
+          "Let your pre-set stop loss handle it and accept the outcome",
+          "Add more to the position to average down",
+          "Close immediately and feel ashamed",
+        ],
+        correctIndex: 1,
+        explanation: "Accepting a stopped-out trade is part of trading. Moving your stop loss is one of the most dangerous habits — it turns a small loss into a catastrophic one.",
+      },
+      {
+        id: "l10-q6",
+        type: "text",
+        prompt: "Which quality is MOST important for long-term trading success?",
+        options: [
+          "Predicting every market move correctly",
+          "Discipline and consistency in following your strategy",
+          "Using the most complex indicators",
+          "Trading as many pairs as possible",
+        ],
+        correctIndex: 1,
+        explanation: "Even a simple strategy with consistent discipline outperforms complex systems applied erratically. Discipline — sticking to your rules — is the edge that separates profitable traders.",
       },
     ],
   },
@@ -256,29 +957,29 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
 
 function HomeScreen({ onSelectLevel }: { onSelectLevel: (levelId: number) => void }) {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen px-6 py-10 gap-8 max-w-md mx-auto">
+    <div className="flex flex-col items-center min-h-screen px-4 py-10 gap-6 max-w-md mx-auto">
       <div className="text-center">
         <div className="text-5xl mb-3">📈</div>
         <h1 className="text-3xl font-black text-white tracking-tight">ForexTrainer</h1>
         <p className="text-white/50 mt-2 text-sm">Master the basics, one question at a time</p>
       </div>
 
-      <div className="w-full flex flex-col gap-4">
+      <div className="w-full flex flex-col gap-3">
         <p className="text-white/40 text-xs font-bold uppercase tracking-widest text-center">Choose a level</p>
         {LEVELS.map((level) => (
           <button
             key={level.id}
             onClick={() => onSelectLevel(level.id)}
-            className="group w-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-2xl p-5 text-left transition-all active:scale-[0.98] flex items-center gap-4"
+            className="group w-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-2xl p-4 text-left transition-all active:scale-[0.98] flex items-center gap-4"
           >
-            <div className="text-3xl w-12 h-12 flex items-center justify-center bg-white/5 rounded-xl shrink-0">
+            <div className="text-2xl w-11 h-11 flex items-center justify-center bg-white/5 rounded-xl shrink-0 font-mono">
               {level.icon}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-bold text-white text-base">Level {level.id}: {level.title}</div>
-              <div className="text-white/40 text-sm mt-0.5 truncate">{level.subtitle}</div>
+              <div className="font-bold text-white text-sm">Level {level.id}: {level.title}</div>
+              <div className="text-white/40 text-xs mt-0.5 truncate">{level.subtitle}</div>
             </div>
-            <svg className="w-5 h-5 text-white/30 group-hover:text-white/60 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="w-4 h-4 text-white/30 group-hover:text-white/60 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </button>
@@ -394,12 +1095,13 @@ function QuizScreen({
   const [bestStreak, setBestStreak] = useState(0);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [exiting, setExiting] = useState(false);
+  const [gameOverPending, setGameOverPending] = useState(false);
 
   const question = questions[questionIndex];
 
   const handleAnswer = useCallback(
     (index: number) => {
-      if (feedback) return;
+      if (feedback || gameOverPending) return;
       const correct = index === question.correctIndex;
       setFeedback({ chosen: index, correct });
 
@@ -413,19 +1115,18 @@ function QuizScreen({
         setHearts(newHearts);
         setStreak(0);
         if (newHearts <= 0) {
-          setTimeout(() => onGameOver(), 1200);
+          setGameOverPending(true);
+          setTimeout(() => onGameOver(), 1400);
         }
       }
     },
-    [feedback, question, streak, hearts, onGameOver]
+    [feedback, question, streak, hearts, onGameOver, gameOverPending]
   );
 
   const handleNext = useCallback(() => {
-    if (hearts <= 0) return;
+    if (gameOverPending) return;
     const next = questionIndex + 1;
     if (next >= questions.length) {
-      onComplete(score + (feedback?.correct ? 0 : 0), questions.length, bestStreak);
-      // score already accumulated, pass through
       onComplete(score, questions.length, bestStreak);
     } else {
       setExiting(true);
@@ -435,9 +1136,8 @@ function QuizScreen({
         setExiting(false);
       }, 250);
     }
-  }, [questionIndex, questions.length, onComplete, score, bestStreak, hearts, feedback]);
+  }, [questionIndex, questions.length, onComplete, score, bestStreak, gameOverPending]);
 
-  // Keyboard support
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (feedback) {
@@ -462,7 +1162,6 @@ function QuizScreen({
 
   return (
     <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5">
-      {/* Top bar */}
       <div className="flex items-center gap-3">
         <button onClick={onExit} className="text-white/30 hover:text-white/70 transition-colors p-1 -ml-1">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -479,7 +1178,6 @@ function QuizScreen({
         </div>
       </div>
 
-      {/* Streak badge */}
       <AnimatePresence>
         {streak >= 2 && (
           <motion.div
@@ -494,7 +1192,6 @@ function QuizScreen({
         )}
       </AnimatePresence>
 
-      {/* Question card */}
       <AnimatePresence mode="wait">
         {!exiting && (
           <motion.div
@@ -505,17 +1202,14 @@ function QuizScreen({
             transition={{ duration: 0.22 }}
             className="flex flex-col gap-5 flex-1"
           >
-            {/* Candle visual */}
             {question.candleData && (
               <div className="bg-[#0d1520] border border-white/8 rounded-2xl p-5 flex items-center justify-center">
                 <CandleChart candles={question.candleData} />
               </div>
             )}
 
-            {/* Prompt */}
             <h2 className="text-xl font-black text-white leading-snug">{question.prompt}</h2>
 
-            {/* Options */}
             <div className="flex flex-col gap-3">
               {question.options.map((opt, i) => (
                 <button
@@ -542,7 +1236,6 @@ function QuizScreen({
               ))}
             </div>
 
-            {/* Feedback panel */}
             <AnimatePresence>
               {feedback && (
                 <motion.div
@@ -565,10 +1258,9 @@ function QuizScreen({
         )}
       </AnimatePresence>
 
-      {/* Continue button */}
       <div className="mt-auto pt-2">
         <AnimatePresence>
-          {feedback && hearts > 0 && (
+          {feedback && !gameOverPending && (
             <motion.button
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -584,7 +1276,6 @@ function QuizScreen({
           )}
         </AnimatePresence>
 
-        {/* Question counter */}
         <p className="text-center text-white/25 text-xs mt-3">
           {questionIndex + 1} / {questions.length}
         </p>
