@@ -4,7 +4,7 @@ import { Fireflies, Button } from "../components/shared";
 import { LESSONS, type LessonData } from "../data/lessons";
 import { playClick } from "../utils/sounds";
 
-// ─── Back arrow ───────────────────────────────────────────────────────────────
+// ─── Icons ────────────────────────────────────────────────────────────────────
 function IconBack() {
   return (
     <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -12,8 +12,6 @@ function IconBack() {
     </svg>
   );
 }
-
-// ─── Check icon ───────────────────────────────────────────────────────────────
 function IconCheck() {
   return (
     <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -25,8 +23,8 @@ function IconCheck() {
 // ─── Section card ─────────────────────────────────────────────────────────────
 function SectionCard({ section, index, active, onClick }: {
   section: LessonData["sections"][0];
-  index: number;
-  active: boolean;
+  index:   number;
+  active:  boolean;
   onClick: () => void;
 }) {
   return (
@@ -73,19 +71,13 @@ function SectionCard({ section, index, active, onClick }: {
           >
             <div className="px-4 pb-4 flex flex-col gap-3">
               <div className="h-px bg-[rgba(74,222,128,0.1)]" />
-
-              {/* Body */}
               <p className="text-white/70 text-sm leading-relaxed">{section.body}</p>
-
-              {/* Highlight */}
               {section.highlight && (
                 <div className="flex gap-2 p-3 rounded-xl bg-[rgba(74,222,128,0.08)] border border-[rgba(74,222,128,0.2)]">
                   <span className="text-[#4ade80] text-lg shrink-0">💡</span>
                   <p className="text-[#4ade80] font-bold text-sm leading-snug">{section.highlight}</p>
                 </div>
               )}
-
-              {/* Example */}
               {section.example && (
                 <div className="flex gap-2 p-3 rounded-xl bg-white/[0.03] border border-white/10">
                   <span className="text-amber-400 text-base shrink-0">📌</span>
@@ -116,7 +108,6 @@ export default function LessonPage({ levelId, onBack, onStartQuiz }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   if (!lesson) {
-    // Level has no lesson — go straight to quiz
     onStartQuiz();
     return null;
   }
@@ -131,21 +122,21 @@ export default function LessonPage({ levelId, onBack, onStartQuiz }: Props) {
 
       <div className="relative z-10 max-w-lg mx-auto w-full px-4 py-6 flex flex-col gap-5 pb-32">
 
-        {/* ── Top bar ───────────────────────────────────────────────────────── */}
+        {/* Top bar */}
         <div className="flex items-center gap-3">
           <button onClick={() => { playClick(); onBack(); }}
             className="text-white/30 hover:text-white/70 transition-colors p-1 -ml-1">
             <IconBack />
           </button>
           <div className="flex-1">
-            <div className="text-xs font-bold text-[#4ade80] uppercase tracking-widest">Level {levelId}</div>
+            <div className="text-xs font-bold text-[#4ade80] uppercase tracking-widest">Beginner · Level {levelId}</div>
           </div>
           <div className="text-xs text-white/30 font-semibold">
             {lesson.sections.length} sections
           </div>
         </div>
 
-        {/* ── Hero ──────────────────────────────────────────────────────────── */}
+        {/* Hero */}
         <motion.div
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -160,15 +151,36 @@ export default function LessonPage({ levelId, onBack, onStartQuiz }: Props) {
           >
             {lesson.emoji}
           </motion.div>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(74,222,128,0.1)] border border-[rgba(74,222,128,0.25)] text-[#4ade80] text-[10px] font-black uppercase tracking-widest mb-2">
+            ⚡ {lesson.xpReward} XP
+          </div>
           <h1 className="text-3xl font-black text-white text-glow-accent leading-tight">{lesson.title}</h1>
           <p className="text-white/40 mt-2 text-sm">{lesson.subtitle}</p>
         </motion.div>
 
-        {/* ── What You'll Learn ─────────────────────────────────────────────── */}
+        {/* Coach Quote */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12, duration: 0.4 }}
+          className="relative rounded-2xl bg-gradient-to-br from-[#0D1F0D]/80 to-[#060D06] border border-[rgba(74,222,128,0.2)] p-4 overflow-hidden"
+        >
+          <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#4ade80] to-[#22c55e] rounded-l-2xl" />
+          <div className="pl-3">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-base">🎙️</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-[#4ade80]">Coach Says</span>
+            </div>
+            <p className="text-white/80 text-sm leading-relaxed italic">"{lesson.coachQuote}"</p>
+            <p className="text-[#4ade80]/50 text-[10px] font-bold mt-2">— {lesson.coachAuthor}</p>
+          </div>
+        </motion.div>
+
+        {/* What You'll Learn */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15, duration: 0.4 }}
+          transition={{ delay: 0.18, duration: 0.4 }}
           className="bg-[rgba(74,222,128,0.06)] border border-[rgba(74,222,128,0.2)] rounded-2xl p-5"
         >
           <div className="flex items-center gap-2 mb-4">
@@ -181,7 +193,7 @@ export default function LessonPage({ levelId, onBack, onStartQuiz }: Props) {
                 key={i}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 + i * 0.06 }}
+                transition={{ delay: 0.22 + i * 0.06 }}
                 className="flex items-start gap-2.5"
               >
                 <div className="w-5 h-5 rounded-full bg-[rgba(74,222,128,0.2)] border border-[rgba(74,222,128,0.4)] flex items-center justify-center shrink-0 mt-0.5 text-[#4ade80]">
@@ -193,7 +205,7 @@ export default function LessonPage({ levelId, onBack, onStartQuiz }: Props) {
           </div>
         </motion.div>
 
-        {/* ── Sections ──────────────────────────────────────────────────────── */}
+        {/* Sections */}
         <div className="flex flex-col gap-3">
           <h2 className="text-xs font-black uppercase tracking-widest text-white/30">Lesson Content</h2>
           {lesson.sections.map((section, i) => (
@@ -207,7 +219,7 @@ export default function LessonPage({ levelId, onBack, onStartQuiz }: Props) {
           ))}
         </div>
 
-        {/* ── Key Rules ─────────────────────────────────────────────────────── */}
+        {/* Key Rules */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -239,7 +251,7 @@ export default function LessonPage({ levelId, onBack, onStartQuiz }: Props) {
         <div ref={bottomRef} />
       </div>
 
-      {/* ── Sticky CTA ────────────────────────────────────────────────────────── */}
+      {/* Sticky CTA */}
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}

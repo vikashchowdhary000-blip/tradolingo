@@ -7,11 +7,11 @@ import LessonPage from "./LessonPage";
 import { playCorrect, playWrong, playLevelComplete, playClick } from "../utils/sounds";
 import { submitAnswer } from "../lib/api";
 
-const MAX_HEARTS       = 3;
+const MAX_HEARTS          = 3;
 const QUESTIONS_PER_LEVEL = 6;
-const XP_PER_CORRECT   = 10;
-const XP_PER_LEVEL     = 100;
-const STORAGE_KEY      = "tradetrainer_completed_levels";
+const XP_PER_CORRECT      = 10;
+const XP_PER_LEVEL        = 100;
+const STORAGE_KEY         = "tradetrainer_completed_levels";
 
 type FeedbackState = { chosen: number; correct: boolean } | null;
 type SubScreen = "level-list" | "lesson" | "quiz" | "level-complete" | "game-over";
@@ -30,36 +30,38 @@ function saveCompleted(s: Set<number>) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(s)));
 }
 
-// ─── Level List (Jungle Map) ──────────────────────────────────────────────────
+// ─── Level List (Path Map) ────────────────────────────────────────────────────
 
 function LevelList({
   onSelect, onBack, xp, xpLevel, completed,
 }: {
-  onSelect: (id: number) => void;
-  onBack: () => void;
-  xp: number;
-  xpLevel: number;
+  onSelect:  (id: number) => void;
+  onBack:    () => void;
+  xp:        number;
+  xpLevel:   number;
   completed: Set<number>;
 }) {
   const nodePositions = [
-    { id: 0, x: "50%", y: 60  },
-    { id: 1, x: "20%", y: 160 },
-    { id: 2, x: "80%", y: 260 },
-    { id: 3, x: "20%", y: 360 },
-    { id: 4, x: "80%", y: 460 },
-    { id: 5, x: "50%", y: 560 },
-    { id: 6, x: "20%", y: 660 },
-    { id: 7, x: "80%", y: 760 },
-    { id: 8, x: "20%", y: 860 },
-    { id: 9, x: "80%", y: 960 },
+    { id: 0,  x: "50%", y: 60   },
+    { id: 1,  x: "20%", y: 160  },
+    { id: 2,  x: "80%", y: 260  },
+    { id: 3,  x: "20%", y: 360  },
+    { id: 4,  x: "80%", y: 460  },
+    { id: 5,  x: "50%", y: 560  },
+    { id: 6,  x: "20%", y: 660  },
+    { id: 7,  x: "80%", y: 760  },
+    { id: 8,  x: "20%", y: 860  },
+    { id: 9,  x: "80%", y: 960  },
     { id: 10, x: "50%", y: 1060 },
   ];
   const mapHeight = 1140;
 
-  const isUnlocked = (id: number) => {
-    if (id === 0) return true;
-    return completed.has(id - 1);
-  };
+  const isUnlocked = (id: number) => id === 0 || completed.has(id - 1);
+
+  const totalXPEarned = Array.from(completed).reduce((sum, id) => {
+    const lesson = LESSONS.find(l => l.levelId === id);
+    return sum + (lesson?.xpReward ?? XP_PER_CORRECT);
+  }, 0);
 
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#060D06] to-[#0a1a0a] overflow-x-hidden relative">
@@ -76,19 +78,24 @@ function LevelList({
           <div className="flex-1">
             <XPBar xp={xp % XP_PER_LEVEL} maxXp={XP_PER_LEVEL} level={xpLevel} />
           </div>
+          <div className="text-right shrink-0">
+            <div className="text-[#4ade80] font-black text-sm">⚡ {totalXPEarned} XP</div>
+            <div className="text-white/30 text-[10px]">{completed.size}/{LEVELS.length} levels</div>
+          </div>
         </div>
 
         {/* Title */}
-        <div className="text-center py-4">
-          <h2 className="text-2xl font-black text-white text-glow-accent">Jungle Path</h2>
-          <p className="text-white/40 text-sm mt-1">Navigate the wilderness of trading</p>
-          <div className="flex items-center justify-center gap-4 mt-3 text-xs">
-            <div className="flex items-center gap-1.5 text-white/30">
-              <div className="w-3 h-3 rounded-full bg-[#4ade80]/60" /><span>{completed.size} completed</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-white/30">
-              <div className="w-3 h-3 rounded-full border border-white/20" /><span>{LEVELS.length - completed.size} remaining</span>
-            </div>
+        <div className="text-center py-3">
+          <h2 className="text-2xl font-black text-white text-glow-accent">Beginner Path</h2>
+          <p className="text-white/40 text-sm mt-1">Build your trading foundation — step by step</p>
+        </div>
+
+        {/* Info banner */}
+        <div className="flex gap-3 p-3 rounded-xl bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)]">
+          <span className="text-lg shrink-0">📖</span>
+          <div>
+            <p className="text-xs font-bold text-[#4ade80]">11 Foundation Levels</p>
+            <p className="text-xs text-white/40 mt-0.5 leading-relaxed">Lesson → Quiz → XP. Each level teaches one concept with a coach quote, deep examples, and a knowledge quiz.</p>
           </div>
         </div>
 
@@ -124,7 +131,7 @@ function LevelList({
             if (!level) return null;
             const unlocked = isUnlocked(level.id);
             const done     = completed.has(level.id);
-            const hasLesson = LESSONS.some(l => l.levelId === level.id);
+            const lesson   = LESSONS.find(l => l.levelId === level.id);
 
             return (
               <div
@@ -145,32 +152,31 @@ function LevelList({
                   }`}
                 >
                   {done ? "✅" : unlocked ? level.icon : "🔒"}
-                  {/* Lesson badge */}
-                  {hasLesson && unlocked && !done && (
-                    <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#4ade80] border border-[#060D06] flex items-center justify-center">
-                      <span className="text-[8px] text-[#060D06] font-black">📖</span>
-                    </div>
-                  )}
                 </motion.div>
 
                 {/* Label */}
-                <div className="absolute top-16 mt-2 w-32 text-center">
+                <div className="absolute top-16 mt-2 w-36 text-center pointer-events-none">
                   <div className={`text-xs font-bold ${done ? "text-[#4ade80]" : unlocked ? "text-white" : "text-white/25"}`}>
-                    Lv.{level.id}
-                  </div>
-                  <div className={`text-[10px] ${done ? "text-[#4ade80]/60" : unlocked ? "text-white/50" : "text-white/20"}`}>
                     {level.title}
                   </div>
-                  {done && <div className="text-[9px] text-[#4ade80]/50 mt-0.5">Complete ✓</div>}
+                  <div className={`text-[10px] leading-snug mt-0.5 ${done ? "text-[#4ade80]/60" : unlocked ? "text-white/40" : "text-white/20"}`}>
+                    {level.subtitle}
+                  </div>
+                  {done
+                    ? <div className="text-[9px] text-[#4ade80]/50 mt-0.5">✓ +{lesson?.xpReward ?? XP_PER_CORRECT} XP earned</div>
+                    : unlocked
+                      ? <div className="text-[9px] text-[#4ade80]/40 mt-0.5">⚡ {lesson?.xpReward ?? XP_PER_CORRECT} XP</div>
+                      : null
+                  }
                 </div>
               </div>
             );
           })}
 
-          {/* Start / Goal decorations */}
+          {/* Decorations */}
           <div className="absolute left-1/2 transform -translate-x-1/2 -top-12 text-center">
             <div className="text-3xl jungle-glow">⭐</div>
-            <div className="text-[10px] font-black text-accent uppercase mt-1 tracking-widest">Start</div>
+            <div className="text-[10px] font-black text-[#4ade80] uppercase mt-1 tracking-widest">Start</div>
           </div>
           <div className="absolute left-1/2 transform -translate-x-1/2" style={{ top: mapHeight + 20 }}>
             <div className="text-4xl jungle-glow-lg">🏆</div>
@@ -187,11 +193,17 @@ function LevelList({
 function LevelComplete({
   score, total, streak, xpEarned, levelId, onContinue,
 }: {
-  score: number; total: number; streak: number; xpEarned: number; levelId: number; onContinue: () => void;
+  score:      number;
+  total:      number;
+  streak:     number;
+  xpEarned:   number;
+  levelId:    number;
+  onContinue: () => void;
 }) {
   const pct     = Math.round((score / total) * 100);
   const perfect = score === total;
   const passed  = pct >= 60;
+  const nextLesson = LESSONS.find(l => l.levelId === levelId + 1);
 
   return (
     <motion.div
@@ -214,15 +226,22 @@ function LevelComplete({
         </h2>
         <p className="text-white/50 mt-2">{score} of {total} correct</p>
         {passed && (
-          <p className="text-[#4ade80] text-sm mt-1 font-semibold">Level {levelId + 1} unlocked! 🔓</p>
+          <div className="mt-3 flex flex-col gap-2 items-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(74,222,128,0.12)] border border-[rgba(74,222,128,0.3)]">
+              <span className="text-[#4ade80] text-sm font-black">⚡ +{xpEarned} XP Earned!</span>
+            </div>
+            {nextLesson && (
+              <p className="text-[#4ade80]/60 text-xs">🔓 {nextLesson.title} unlocked</p>
+            )}
+          </div>
         )}
       </div>
 
       <div className="w-full grid grid-cols-3 gap-3">
         {[
-          { val: `${pct}%`, label: "Accuracy", color: "text-success" },
-          { val: `${streak}🔥`, label: "Best Streak", color: "text-amber-400" },
-          { val: `+${xpEarned}`, label: "XP Earned", color: "text-accent" },
+          { val: `${pct}%`,      label: "Accuracy",    color: "text-success"   },
+          { val: `${streak}🔥`,  label: "Best Streak", color: "text-amber-400" },
+          { val: `+${xpEarned}`, label: "XP Earned",   color: "text-accent"    },
         ].map(s => (
           <div key={s.label} className="glass rounded-2xl p-4">
             <div className={`text-2xl font-black ${s.color}`}>{s.val}</div>
@@ -230,6 +249,25 @@ function LevelComplete({
           </div>
         ))}
       </div>
+
+      {/* Coach insight on completion */}
+      {passed && (() => {
+        const lesson = LESSONS.find(l => l.levelId === levelId);
+        if (!lesson) return null;
+        return (
+          <div className="w-full relative rounded-2xl bg-gradient-to-br from-[#0D1F0D]/80 to-[#060D06] border border-[rgba(74,222,128,0.2)] p-4 overflow-hidden text-left">
+            <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#4ade80] to-[#22c55e] rounded-l-2xl" />
+            <div className="pl-3">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="text-sm">🎙️</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-[#4ade80]">Coach Insight</span>
+              </div>
+              <p className="text-white/70 text-xs leading-relaxed italic">"{lesson.coachQuote}"</p>
+              <p className="text-[#4ade80]/40 text-[10px] font-bold mt-1.5">— {lesson.coachAuthor}</p>
+            </div>
+          </div>
+        );
+      })()}
 
       <Button variant="success" size="lg" className="w-full" onClick={onContinue}>
         Back to Map
@@ -251,6 +289,7 @@ function GameOver({ onRetry, onLesson }: { onRetry: () => void; onLesson: () => 
       <div>
         <h2 className="text-3xl font-black text-danger">Out of Hearts</h2>
         <p className="text-white/50 mt-2">Review the lesson and try again.</p>
+        <p className="text-white/30 text-sm mt-1">Each loss is a lesson — not a failure.</p>
       </div>
       <div className="flex flex-col gap-3 w-full">
         <Button variant="ghost" size="lg" className="w-full" onClick={onLesson}>
@@ -278,6 +317,7 @@ function Quiz({
 }) {
   const level     = LEVELS[levelId];
   const questions = level.questions.slice(0, QUESTIONS_PER_LEVEL);
+  const lesson    = LESSONS.find(l => l.levelId === levelId);
 
   const [qi,         setQi]         = useState(0);
   const [hearts,     setHearts]     = useState(MAX_HEARTS);
@@ -320,12 +360,12 @@ function Quiz({
     if (dying) return;
     const next = qi + 1;
     if (next >= questions.length) {
-      onComplete(score, questions.length, bestStreak, xpEarned);
+      onComplete(score, questions.length, bestStreak, xpEarned + (lesson?.xpReward ?? 0));
     } else {
       setExiting(true);
       setTimeout(() => { setQi(next); setFeedback(null); setExiting(false); }, 250);
     }
-  }, [qi, questions.length, onComplete, score, bestStreak, xpEarned, dying]);
+  }, [qi, questions.length, onComplete, score, bestStreak, xpEarned, dying, lesson]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -468,7 +508,6 @@ export default function Beginner({
 
   const handleSelectLevel = (id: number) => {
     setSelectedLevel(id);
-    // If this level has a lesson, show it first
     if (hasLesson(id)) {
       setSubScreen("lesson");
     } else {
