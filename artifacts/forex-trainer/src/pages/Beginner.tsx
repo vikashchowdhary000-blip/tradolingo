@@ -1,0 +1,316 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button } from "../components/shared";
+import { LEVELS } from "../data/questions";
+
+const MAX_HEARTS = 3;
+const QUESTIONS_PER_LEVEL = 6;
+const XP_PER_CORRECT = 10;
+const XP_PER_LEVEL = 100;
+
+type FeedbackState = { chosen: number; correct: boolean } | null;
+type SubScreen = "level-list" | "quiz" | "level-complete" | "game-over";
+
+// ─── Level List ───────────────────────────────────────────────────────────────
+
+function LevelList({ onSelect, onBack, xp, xpLevel }: { onSelect: (id: number) => void; onBack: () => void; xp: number; xpLevel: number }) {
+  return (
+    <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5">
+      <div className="flex items-center gap-3">
+        <button onClick={onBack} className="text-white/30 hover:text-white/70 p-1 -ml-1 transition-colors">
+          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <div className="flex-1">
+          <XPBar xp={xp % XP_PER_LEVEL} maxXp={XP_PER_LEVEL} level={xpLevel} />
+        </div>
+      </div>
+
+      <div className="text-center py-4">
+        <h2 className="text-2xl font-black text-white">Beginner Mode</h2>
+        <p className="text-white/40 text-sm mt-1">Choose a lesson to practice</p>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {LEVELS.map((level) => (
+          <button
+            key={level.id}
+            onClick={() => onSelect(level.id)}
+            className="group w-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-accent/30 rounded-2xl p-4 text-left transition-all active:scale-[0.98] flex items-center gap-4"
+          >
+            <div className="text-xl w-10 h-10 flex items-center justify-center bg-white/5 rounded-xl shrink-0 font-mono">
+              {level.icon}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-bold text-white text-sm">Level {level.id}: {level.title}</div>
+              <div className="text-white/40 text-xs mt-0.5 truncate">{level.subtitle}</div>
+            </div>
+            <svg className="w-4 h-4 text-white/30 group-hover:text-accent/60 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Level Complete ───────────────────────────────────────────────────────────
+
+function LevelComplete({ score, total, streak, xpEarned, onContinue }: { score: number; total: number; streak: number; xpEarned: number; onContinue: () => void }) {
+  const pct = Math.round((score / total) * 100);
+  const perfect = score === total;
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="flex flex-col items-center justify-center min-h-screen px-6 gap-8 max-w-md mx-auto text-center"
+    >
+      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2, type: "spring", bounce: 0.5 }} className="text-7xl">
+        {perfect ? "🏆" : pct >= 70 ? "🎉" : "📚"}
+      </motion.div>
+      <div>
+        <h2 className="text-3xl font-black text-white">{perfect ? "Perfect!" : pct >= 70 ? "Level Complete!" : "Keep Practicing!"}</h2>
+        <p className="text-white/50 mt-2">{score} of {total} correct</p>
+      </div>
+      <div className="w-full grid grid-cols-3 gap-3">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <div className="text-2xl font-black text-success">{pct}%</div>
+          <div className="text-white/40 text-xs mt-1">Accuracy</div>
+        </div>
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <div className="text-2xl font-black text-amber-400">{streak}🔥</div>
+          <div className="text-white/40 text-xs mt-1">Best Streak</div>
+        </div>
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <div className="text-2xl font-black text-accent">+{xpEarned}</div>
+          <div className="text-white/40 text-xs mt-1">XP Earned</div>
+        </div>
+      </div>
+      <Button variant="success" size="lg" className="w-full" onClick={onContinue}>Back to Lessons</Button>
+    </motion.div>
+  );
+}
+
+// ─── Game Over ────────────────────────────────────────────────────────────────
+
+function GameOver({ onRetry }: { onRetry: () => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="flex flex-col items-center justify-center min-h-screen px-6 gap-8 max-w-md mx-auto text-center"
+    >
+      <div className="text-7xl">💔</div>
+      <div>
+        <h2 className="text-3xl font-black text-white">Out of Hearts</h2>
+        <p className="text-white/50 mt-2">Review the explanations and try again.</p>
+      </div>
+      <Button variant="danger" size="lg" className="w-full" onClick={onRetry}>Try Again</Button>
+    </motion.div>
+  );
+}
+
+// ─── Quiz ─────────────────────────────────────────────────────────────────────
+
+function Quiz({
+  levelId,
+  onComplete,
+  onGameOver,
+  onBack,
+  onXPEarned,
+}: {
+  levelId: number;
+  onComplete: (score: number, total: number, bestStreak: number, xp: number) => void;
+  onGameOver: () => void;
+  onBack: () => void;
+  onXPEarned: (xp: number) => void;
+}) {
+  const level = LEVELS[levelId];
+  const questions = level.questions.slice(0, QUESTIONS_PER_LEVEL);
+  const [qi, setQi] = useState(0);
+  const [hearts, setHearts] = useState(MAX_HEARTS);
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [xpEarned, setXpEarned] = useState(0);
+  const [feedback, setFeedback] = useState<FeedbackState>(null);
+  const [exiting, setExiting] = useState(false);
+  const [dying, setDying] = useState(false);
+
+  const q = questions[qi];
+
+  const handleAnswer = useCallback((i: number) => {
+    if (feedback || dying) return;
+    const correct = i === q.correctIndex;
+    setFeedback({ chosen: i, correct });
+    if (correct) {
+      const bonus = streak * 2;
+      const earned = XP_PER_CORRECT + bonus;
+      setScore((s) => s + 1);
+      setStreak((s) => s + 1);
+      setBestStreak((b) => Math.max(b, streak + 1));
+      setXpEarned((x) => x + earned);
+      onXPEarned(earned);
+    } else {
+      const nh = hearts - 1;
+      setHearts(nh);
+      setStreak(0);
+      if (nh <= 0) {
+        setDying(true);
+        setTimeout(() => onGameOver(), 1400);
+      }
+    }
+  }, [feedback, dying, q, streak, hearts, onGameOver, onXPEarned]);
+
+  const handleNext = useCallback(() => {
+    if (dying) return;
+    const next = qi + 1;
+    if (next >= questions.length) {
+      onComplete(score, questions.length, bestStreak, xpEarned);
+    } else {
+      setExiting(true);
+      setTimeout(() => { setQi(next); setFeedback(null); setExiting(false); }, 250);
+    }
+  }, [qi, questions.length, onComplete, score, bestStreak, xpEarned, dying]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (feedback) { if (e.key === "Enter" || e.key === " ") handleNext(); return; }
+      const n = parseInt(e.key);
+      if (n >= 1 && n <= q.options.length) handleAnswer(n - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [feedback, handleNext, handleAnswer, q]);
+
+  const optClass = (i: number) => {
+    if (!feedback) return "bg-white/5 hover:bg-white/10 border-white/10 hover:border-white/25 text-white active:scale-[0.98]";
+    if (i === q.correctIndex) return "bg-success/20 border-success text-green-300";
+    if (i === feedback.chosen && !feedback.correct) return "bg-danger/20 border-danger text-red-300";
+    return "bg-white/3 border-white/5 text-white/30";
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5">
+      <div className="flex items-center gap-3">
+        <button onClick={onBack} className="text-white/30 hover:text-white/70 transition-colors p-1 -ml-1">
+          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <div className="flex-1"><ProgressBar current={qi} total={questions.length} color="bg-accent" /></div>
+        <div className="flex items-center gap-1 shrink-0">
+          {Array.from({ length: MAX_HEARTS }).map((_, i) => <Heart key={i} filled={i < hearts} />)}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {streak >= 2 && (
+          <motion.div key={streak} initial={{ opacity: 0, y: -8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}
+            className="flex items-center gap-2 self-start bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-sm px-3 py-1.5 rounded-full">
+            🔥 {streak} in a row!
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence mode="wait">
+        {!exiting && (
+          <motion.div key={qi} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.22 }} className="flex flex-col gap-5 flex-1">
+            {q.candleData && (
+              <div className="bg-[#0B0F1A] border border-white/8 rounded-2xl p-5 flex items-center justify-center">
+                <CandleChart candles={q.candleData} />
+              </div>
+            )}
+
+            <div>
+              <p className="text-accent text-xs font-bold uppercase tracking-widest mb-2">Level {levelId} • {LEVELS[levelId].title}</p>
+              <h2 className="text-xl font-black text-white leading-snug">{q.prompt}</h2>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {q.options.map((opt, i) => (
+                <button key={i} onClick={() => handleAnswer(i)} disabled={!!feedback}
+                  className={`w-full border-2 rounded-2xl px-5 py-4 text-left font-semibold text-base transition-all duration-200 flex items-center gap-3 ${optClass(i)}`}>
+                  <span className="w-7 h-7 shrink-0 rounded-full border-2 border-current flex items-center justify-center text-xs font-black opacity-60">{i + 1}</span>
+                  <span>{opt}</span>
+                  {feedback && i === q.correctIndex && (
+                    <svg className="w-5 h-5 ml-auto text-success shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  )}
+                  {feedback && i === feedback.chosen && !feedback.correct && (
+                    <svg className="w-5 h-5 ml-auto text-danger shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <AnimatePresence>
+              {feedback && <FeedbackBox correct={feedback.correct} explanation={q.explanation} tip={q.tip} />}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mt-auto pt-2">
+        <AnimatePresence>
+          {feedback && !dying && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+              <Button
+                variant={feedback.correct ? "success" : "danger"}
+                size="lg"
+                className="w-full"
+                onClick={handleNext}
+              >
+                {qi + 1 >= questions.length ? "See Results" : "Continue →"}
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <p className="text-center text-white/25 text-xs mt-3">{qi + 1} / {questions.length}</p>
+      </div>
+    </div>
+  );
+}
+
+// ─── Beginner Root ────────────────────────────────────────────────────────────
+
+export default function Beginner({ onBack }: { onBack: () => void }) {
+  const [subScreen, setSubScreen] = useState<SubScreen>("level-list");
+  const [selectedLevel, setSelectedLevel] = useState(0);
+  const [results, setResults] = useState({ score: 0, total: 0, bestStreak: 0, xpEarned: 0 });
+  const [totalXP, setTotalXP] = useState(0);
+  const xpLevel = Math.floor(totalXP / XP_PER_LEVEL) + 1;
+
+  const handleXPEarned = useCallback((xp: number) => {
+    setTotalXP((t) => t + xp);
+  }, []);
+
+  const handleComplete = (score: number, total: number, bestStreak: number, xpEarned: number) => {
+    setResults({ score, total, bestStreak, xpEarned });
+    setSubScreen("level-complete");
+  };
+
+  return (
+    <>
+      {subScreen === "level-list" && (
+        <LevelList onSelect={(id) => { setSelectedLevel(id); setSubScreen("quiz"); }} onBack={onBack} xp={totalXP} xpLevel={xpLevel} />
+      )}
+      {subScreen === "quiz" && (
+        <Quiz
+          levelId={selectedLevel}
+          onComplete={handleComplete}
+          onGameOver={() => setSubScreen("game-over")}
+          onBack={() => setSubScreen("level-list")}
+          onXPEarned={handleXPEarned}
+        />
+      )}
+      {subScreen === "level-complete" && (
+        <LevelComplete score={results.score} total={results.total} streak={results.bestStreak} xpEarned={results.xpEarned} onContinue={() => setSubScreen("level-list")} />
+      )}
+      {subScreen === "game-over" && (
+        <GameOver onRetry={() => setSubScreen("quiz")} />
+      )}
+    </>
+  );
+}

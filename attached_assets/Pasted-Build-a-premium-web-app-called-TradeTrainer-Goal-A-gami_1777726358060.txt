@@ -1,0 +1,185 @@
+Build a premium web app called "TradeTrainer".
+
+Goal:
+A gamified trading learning platform that teaches beginners to advanced users like a game.
+
+Tech:
+- Next.js (App Router)
+- Tailwind CSS
+- Clean component structure
+
+----------------------------------------
+
+🌐 LANDING PAGE (scroll-based, premium)
+
+Design:
+- Dark theme (like modern trading apps)
+- Smooth scroll animations
+- Glassmorphism cards
+- Looks like a funded trading platform website
+
+Sections:
+
+1. Hero Section
+- Title: "Train Like a Real Trader"
+- Subtitle: "Master trading without risking real money"
+- CTA button: "Start Learning"
+
+2. Features Section
+- "Learn step-by-step"
+- "Trade in simulation"
+- "AI feedback on mistakes"
+
+3. How It Works
+- Step 1: Learn basics
+- Step 2: Practice with questions
+- Step 3: Trade simulation
+- Step 4: Level up to Pro
+
+4. Benefits Section
+- No real money risk
+- Build discipline
+- Learn real strategies
+
+5. Final CTA
+- "Start Your Trading Journey"
+
+👉 Scrolling down should smoothly transition to login section
+
+----------------------------------------
+
+🔐 LOGIN PAGE
+
+- Simple login UI (email + password)
+- Clean, centered card
+- Dark premium design
+- Button: "Enter App"
+
+(No real authentication required yet, just simulate login)
+
+----------------------------------------
+
+🎯 LEVEL SELECTION SCREEN
+
+After login, show:
+
+Title: "Choose Your Level"
+
+Options (3 cards):
+1. Beginner 🟢
+2. Pro 🔵
+3. Advanced 🔴
+
+Each card:
+- Description
+- Button: "Start"
+
+----------------------------------------
+
+🟢 BEGINNER MODE (CORE SYSTEM)
+
+Structure:
+- Lesson → Question → Feedback → Next
+
+Features:
+- Show one question at a time
+- Multiple choice answers
+- Instant feedback
+
+Include:
+- XP system
+- Streak system
+- Lives (3 hearts)
+
+Lessons:
+Level 0:
+- Buy vs Sell basics
+
+Level 1:
+- Bullish vs Bearish candles
+
+Level 2:
+- Trend basics
+
+Each lesson:
+- 3–5 questions
+
+Feedback system:
+- Show correct/wrong
+- Show correct answer
+- Give short explanation (1–2 lines)
+- Give simple tip
+
+----------------------------------------
+
+🔵 PRO MODE
+
+Goal:
+Teach real trading execution
+
+Features:
+- Show chart (placeholder or TradingView iframe)
+- User can:
+   - Choose Buy or Sell
+   - Set Stop Loss (SL)
+   - Set Take Profit (TP)
+
+After trade:
+- Show result
+- Show feedback:
+   - "Good entry" or "Bad timing"
+   - Explain mistake
+
+----------------------------------------
+
+🔴 ADVANCED MODE (placeholder)
+
+- Show "Coming Soon"
+- Premium feel
+
+----------------------------------------
+
+🎨 DESIGN SYSTEM
+
+- Background: #0B0F1A
+- Cards: #111827
+- Accent: #3B82F6
+- Success: #22C55E
+- Danger: #EF4444
+
+UI:
+- Rounded cards
+- Soft shadows
+- Smooth animations
+- Mobile-first design
+
+----------------------------------------
+
+⚡ UX RULES
+
+- One action per screen
+- Big buttons
+- Fast transitions
+- Minimal text
+
+----------------------------------------
+
+📦 COMPONENTS
+
+Create reusable:
+- Button
+- Card
+- Progress bar
+- Feedback box
+
+----------------------------------------
+
+🎯 IMPORTANT
+
+- Keep code clean and modular
+- Focus on UI + flow, not backend
+- No database required yet
+
+----------------------------------------
+
+Make the app feel like a real fintech product, not a basic project.
