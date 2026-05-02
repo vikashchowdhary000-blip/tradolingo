@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button } from "../components/shared";
+import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button, Fireflies } from "../components/shared";
 import { LEVELS } from "../data/questions";
 
 const MAX_HEARTS = 3;
@@ -14,43 +14,99 @@ type SubScreen = "level-list" | "quiz" | "level-complete" | "game-over";
 // ─── Level List ───────────────────────────────────────────────────────────────
 
 function LevelList({ onSelect, onBack, xp, xpLevel }: { onSelect: (id: number) => void; onBack: () => void; xp: number; xpLevel: number }) {
+  // A winding path through levels
+  const nodePositions = [
+    { id: 0, x: "50%", y: 60 },
+    { id: 1, x: "20%", y: 160 },
+    { id: 2, x: "80%", y: 260 },
+    { id: 3, x: "20%", y: 360 },
+    { id: 4, x: "80%", y: 460 },
+    { id: 5, x: "50%", y: 560 },
+    { id: 6, x: "20%", y: 660 },
+    { id: 7, x: "80%", y: 760 },
+    { id: 8, x: "20%", y: 860 },
+    { id: 9, x: "80%", y: 960 },
+    { id: 10, x: "50%", y: 1060 },
+  ];
+  const mapHeight = 1140;
+
   return (
-    <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5">
-      <div className="flex items-center gap-3">
-        <button onClick={onBack} className="text-white/30 hover:text-white/70 p-1 -ml-1 transition-colors">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <div className="flex-1">
-          <XPBar xp={xp % XP_PER_LEVEL} maxXp={XP_PER_LEVEL} level={xpLevel} />
-        </div>
-      </div>
-
-      <div className="text-center py-4">
-        <h2 className="text-2xl font-black text-white">Beginner Mode</h2>
-        <p className="text-white/40 text-sm mt-1">Choose a lesson to practice</p>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {LEVELS.map((level) => (
-          <button
-            key={level.id}
-            onClick={() => onSelect(level.id)}
-            className="group w-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-accent/30 rounded-2xl p-4 text-left transition-all active:scale-[0.98] flex items-center gap-4"
-          >
-            <div className="text-xl w-10 h-10 flex items-center justify-center bg-white/5 rounded-xl shrink-0 font-mono">
-              {level.icon}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-bold text-white text-sm">Level {level.id}: {level.title}</div>
-              <div className="text-white/40 text-xs mt-0.5 truncate">{level.subtitle}</div>
-            </div>
-            <svg className="w-4 h-4 text-white/30 group-hover:text-accent/60 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+    <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#060D06] to-[#0a1a0a] overflow-x-hidden relative">
+      <Fireflies />
+      <div className="flex flex-col max-w-md mx-auto w-full px-4 py-6 gap-5 relative z-10 flex-1">
+        <div className="flex items-center gap-3">
+          <button onClick={onBack} className="text-white/30 hover:text-white/70 p-1 -ml-1 transition-colors">
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-        ))}
+          <div className="flex-1">
+            <XPBar xp={xp % XP_PER_LEVEL} maxXp={XP_PER_LEVEL} level={xpLevel} />
+          </div>
+        </div>
+
+        <div className="text-center py-4">
+          <h2 className="text-2xl font-black text-white text-glow-accent">Jungle Path</h2>
+          <p className="text-white/40 text-sm mt-1">Navigate the wilderness of trading</p>
+        </div>
+
+        {/* Map Area */}
+        <div className="relative w-full max-w-[320px] mx-auto mt-4" style={{ height: mapHeight }}>
+          {/* Path SVG */}
+          <svg className="absolute top-0 left-0 w-full h-full pointer-events-none" viewBox={`0 0 320 ${mapHeight}`}>
+            {nodePositions.slice(0, -1).map((node, i) => {
+              const next = nodePositions[i + 1];
+              const x0 = node.x === "50%" ? 160 : node.x === "20%" ? 64 : 256;
+              const x1 = next.x === "50%" ? 160 : next.x === "20%" ? 64 : 256;
+              const y0 = node.y + 32; // from bottom of node
+              const y1 = next.y - 32; // to top of next node
+              const midY = (y0 + y1) / 2;
+              return (
+                <path
+                  key={`path-${i}`}
+                  d={`M ${x0},${y0} C ${x0},${midY} ${x1},${midY} ${x1},${y1}`}
+                  fill="none"
+                  stroke="#4ade80"
+                  strokeWidth="4"
+                  strokeDasharray="8 8"
+                  opacity="0.3"
+                  className="jungle-glow"
+                />
+              );
+            })}
+          </svg>
+
+          {/* Nodes */}
+          {nodePositions.map((pos, i) => {
+            const level = LEVELS[i];
+            if (!level) return null;
+            return (
+              <div
+                key={level.id}
+                className="absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer"
+                style={{ left: pos.x, top: pos.y }}
+                onClick={() => onSelect(level.id)}
+              >
+                <div className="w-16 h-16 rounded-full bg-[#0D1F0D] border-2 border-[rgba(74,222,128,0.4)] flex items-center justify-center text-2xl group-hover:border-[rgba(74,222,128,0.8)] group-hover:shadow-[0_0_20px_rgba(74,222,128,0.3)] transition-all relative">
+                  {level.icon}
+                </div>
+                <div className="absolute top-16 mt-2 w-32 text-center">
+                  <div className="text-xs font-bold text-white">Lv.{level.id}</div>
+                  <div className="text-[10px] text-white/50">{level.title}</div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Start / Goal */}
+          <div className="absolute left-1/2 transform -translate-x-1/2 -top-12 text-center">
+             <div className="text-3xl jungle-glow">⭐</div>
+             <div className="text-[10px] font-black text-accent uppercase mt-1 tracking-widest">Start</div>
+          </div>
+          <div className="absolute left-1/2 transform -translate-x-1/2" style={{ top: mapHeight + 20 }}>
+             <div className="text-4xl jungle-glow-lg">🏆</div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -67,28 +123,28 @@ function LevelComplete({ score, total, streak, xpEarned, onContinue }: { score: 
       animate={{ opacity: 1, scale: 1 }}
       className="flex flex-col items-center justify-center min-h-screen px-6 gap-8 max-w-md mx-auto text-center"
     >
-      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2, type: "spring", bounce: 0.5 }} className="text-7xl">
+      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2, type: "spring", bounce: 0.5 }} className="text-7xl jungle-glow">
         {perfect ? "🏆" : pct >= 70 ? "🎉" : "📚"}
       </motion.div>
       <div>
-        <h2 className="text-3xl font-black text-white">{perfect ? "Perfect!" : pct >= 70 ? "Level Complete!" : "Keep Practicing!"}</h2>
+        <h2 className="text-3xl font-black text-white text-glow-accent">{perfect ? "Perfect!" : pct >= 70 ? "Level Complete!" : "Keep Practicing!"}</h2>
         <p className="text-white/50 mt-2">{score} of {total} correct</p>
       </div>
       <div className="w-full grid grid-cols-3 gap-3">
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="glass rounded-2xl p-4">
           <div className="text-2xl font-black text-success">{pct}%</div>
           <div className="text-white/40 text-xs mt-1">Accuracy</div>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="glass rounded-2xl p-4">
           <div className="text-2xl font-black text-amber-400">{streak}🔥</div>
           <div className="text-white/40 text-xs mt-1">Best Streak</div>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="glass rounded-2xl p-4">
           <div className="text-2xl font-black text-accent">+{xpEarned}</div>
           <div className="text-white/40 text-xs mt-1">XP Earned</div>
         </div>
       </div>
-      <Button variant="success" size="lg" className="w-full" onClick={onContinue}>Back to Lessons</Button>
+      <Button variant="success" size="lg" className="w-full" onClick={onContinue}>Back to Map</Button>
     </motion.div>
   );
 }
@@ -102,9 +158,9 @@ function GameOver({ onRetry }: { onRetry: () => void }) {
       animate={{ opacity: 1 }}
       className="flex flex-col items-center justify-center min-h-screen px-6 gap-8 max-w-md mx-auto text-center"
     >
-      <div className="text-7xl">💔</div>
+      <div className="text-7xl drop-shadow-[0_0_20px_rgba(239,68,68,0.5)]">💔</div>
       <div>
-        <h2 className="text-3xl font-black text-white">Out of Hearts</h2>
+        <h2 className="text-3xl font-black text-danger">Out of Hearts</h2>
         <p className="text-white/50 mt-2">Review the explanations and try again.</p>
       </div>
       <Button variant="danger" size="lg" className="w-full" onClick={onRetry}>Try Again</Button>
@@ -186,14 +242,14 @@ function Quiz({
   }, [feedback, handleNext, handleAnswer, q]);
 
   const optClass = (i: number) => {
-    if (!feedback) return "bg-white/5 hover:bg-white/10 border-white/10 hover:border-white/25 text-white active:scale-[0.98]";
-    if (i === q.correctIndex) return "bg-success/20 border-success text-green-300";
-    if (i === feedback.chosen && !feedback.correct) return "bg-danger/20 border-danger text-red-300";
+    if (!feedback) return "glass hover:border-accent/40 text-white active:scale-[0.98]";
+    if (i === q.correctIndex) return "bg-success/20 border-success text-green-300 jungle-glow";
+    if (i === feedback.chosen && !feedback.correct) return "bg-danger/20 border-danger text-red-300 shadow-[0_0_15px_rgba(239,68,68,0.3)]";
     return "bg-white/3 border-white/5 text-white/30";
   };
 
   return (
-    <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5">
+    <div className="flex flex-col min-h-screen max-w-md mx-auto px-4 py-6 gap-5 bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
       <div className="flex items-center gap-3">
         <button onClick={onBack} className="text-white/30 hover:text-white/70 transition-colors p-1 -ml-1">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -219,7 +275,7 @@ function Quiz({
         {!exiting && (
           <motion.div key={qi} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.22 }} className="flex flex-col gap-5 flex-1">
             {q.candleData && (
-              <div className="bg-[#0B0F1A] border border-white/8 rounded-2xl p-5 flex items-center justify-center">
+              <div className="bg-[#060D06] border border-[rgba(74,222,128,0.1)] rounded-2xl p-5 flex items-center justify-center">
                 <CandleChart candles={q.candleData} />
               </div>
             )}
@@ -232,7 +288,7 @@ function Quiz({
             <div className="flex flex-col gap-3">
               {q.options.map((opt, i) => (
                 <button key={i} onClick={() => handleAnswer(i)} disabled={!!feedback}
-                  className={`w-full border-2 rounded-2xl px-5 py-4 text-left font-semibold text-base transition-all duration-200 flex items-center gap-3 ${optClass(i)}`}>
+                  className={`w-full rounded-2xl px-5 py-4 text-left font-semibold text-base transition-all duration-200 flex items-center gap-3 ${optClass(i)}`}>
                   <span className="w-7 h-7 shrink-0 rounded-full border-2 border-current flex items-center justify-center text-xs font-black opacity-60">{i + 1}</span>
                   <span>{opt}</span>
                   {feedback && i === q.correctIndex && (

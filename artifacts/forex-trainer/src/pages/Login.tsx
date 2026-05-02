@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Button, Card } from "../components/shared";
+import { Button, Card, Fireflies } from "../components/shared";
 
 export default function Login({ onLogin }: { onLogin: () => void }) {
   const [email, setEmail] = useState("");
@@ -17,10 +17,12 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 relative overflow-hidden">
+    <div className="min-h-screen flex flex-col items-center justify-center px-6 relative overflow-hidden bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
+      <Fireflies />
+      
       {/* Ambient */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-accent/10 rounded-full blur-3xl" />
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-[rgba(74,222,128,0.08)] rounded-full blur-3xl" />
         <div
           className="absolute inset-0 opacity-[0.03]"
           style={{
@@ -38,12 +40,12 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       >
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="text-4xl mb-3">📈</div>
-          <h1 className="text-2xl font-black text-white">TradeTrainer</h1>
+          <div className="text-4xl mb-3 jungle-glow">📈</div>
+          <h1 className="text-2xl font-black text-white text-glow-accent">TradeTrainer</h1>
           <p className="text-white/40 text-sm mt-1">Sign in to continue learning</p>
         </div>
 
-        <Card glass className="p-8">
+        <Card glass className="p-8 border-[rgba(74,222,128,0.2)] shadow-[0_0_30px_rgba(74,222,128,0.1)]">
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
               <label className="text-white/50 text-xs font-bold uppercase tracking-widest">Email</label>
@@ -52,7 +54,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="trader@example.com"
-                className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-accent/50 focus:bg-white/8 transition-all text-sm"
+                className="bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)] rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#4ade80] focus:bg-[rgba(74,222,128,0.1)] transition-all text-sm"
               />
             </div>
 
@@ -63,7 +65,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-accent/50 focus:bg-white/8 transition-all text-sm"
+                className="bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)] rounded-xl px-4 py-3 text-white placeholder-white/20 focus:outline-none focus:border-[#4ade80] focus:bg-[rgba(74,222,128,0.1)] transition-all text-sm"
               />
             </div>
 

@@ -42,31 +42,33 @@
 }
 
 :root {
-  /* ── TradeTrainer Design System ── */
-  --background: 222 47% 7%;        /* #0B0F1A */
+  /* ── TradeTrainer Jungle Design System ── */
+  --background: 120 60% 3.5%;        /* #060D06 */
   --foreground: 210 20% 88%;
 
-  --card: 221 39% 10%;             /* #111827 */
+  --card: 120 35% 9%;             /* #0D1F0D */
   --card-foreground: 210 20% 88%;
 
-  --primary: 217 91% 60%;          /* #3B82F6 */
-  --primary-foreground: 0 0% 100%;
+  --primary: 142 69% 58%;          /* #4ade80 */
+  --primary-foreground: 120 60% 3.5%;
 
-  --secondary: 221 28% 16%;
-  --secondary-foreground: 210 20% 88%;
+  --secondary: 187 85% 53%;        /* #22d3ee */
+  --secondary-foreground: 120 60% 3.5%;
 
-  --muted: 221 28% 14%;
-  --muted-foreground: 215 16% 55%;
+  --muted: 120 25% 14%;
+  --muted-foreground: 120 18% 51%;
 
-  --accent: 217 91% 60%;           /* #3B82F6 blue */
-  --accent-foreground: 0 0% 100%;
+  --accent: 142 69% 58%;           /* #4ade80 */
+  --accent-foreground: 120 60% 3.5%;
 
-  --success: 142 71% 45%;          /* #22C55E */
-  --danger: 0 84% 60%;             /* #EF4444 */
+  --success: 142 71% 45%;          /* #22c55e */
+  --danger: 0 84% 60%;             /* #ef4444 */
 
-  --border: 221 25% 16%;
-  --input: 221 28% 14%;
-  --ring: 217 91% 60%;
+  --border: 142 69% 58% / 0.12;
+  --input: 120 25% 14%;
+  --ring: 142 69% 58%;
+
+  --glow: 0 0 20px rgba(74,222,128,0.4);
 
   --app-font-sans: 'Inter', system-ui, sans-serif;
   --app-font-mono: 'JetBrains Mono', 'Fira Code', Menlo, monospace;
@@ -81,6 +83,12 @@
 }
 
 @layer utilities {
+  .jungle-glow { filter: drop-shadow(0 0 8px rgba(74,222,128,0.5)); }
+  .jungle-glow-lg { filter: drop-shadow(0 0 20px rgba(74,222,128,0.4)); }
+  .glass { background: rgba(13,31,13,0.7); backdrop-filter: blur(16px); border: 1px solid rgba(74,222,128,0.12); }
+  .text-accent { color: #4ade80; }
+  .text-glow-accent { color: #4ade80; text-shadow: 0 0 20px rgba(74,222,128,0.6); }
+
   .text-success { color: hsl(var(--success)); }
   .text-danger  { color: hsl(var(--danger)); }
   .bg-success   { background-color: hsl(var(--success)); }

@@ -1,6 +1,55 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import type { CandleSpec } from "../data/questions";
+
+// ─── Fireflies ────────────────────────────────────────────────────────────────
+
+export function Fireflies() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    resize();
+    window.addEventListener('resize', resize);
+    const ctx = canvas.getContext('2d')!;
+    const N = 55;
+    const particles = Array.from({ length: N }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2 + 0.5,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.35,
+      alpha: Math.random(),
+      dAlpha: (Math.random() * 0.008 + 0.002) * (Math.random() > 0.5 ? 1 : -1),
+      hue: 120 + Math.random() * 60, // green to cyan range
+    }));
+    let raf: number;
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        p.alpha += p.dAlpha;
+        if (p.alpha <= 0 || p.alpha >= 1) p.dAlpha *= -1;
+        if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+        if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha)) * 0.7;
+        ctx.beginPath();
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3);
+        grad.addColorStop(0, `hsla(${p.hue}, 80%, 65%, 1)`);
+        grad.addColorStop(1, `hsla(${p.hue}, 80%, 65%, 0)`);
+        ctx.arc(p.x, p.y, p.r * 3, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+      });
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => { window.removeEventListener('resize', resize); cancelAnimationFrame(raf); };
+  }, []);
+  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0 opacity-60" />;
+}
 
 // ─── Button ───────────────────────────────────────────────────────────────────
 
@@ -13,11 +62,11 @@ export function Button({ variant = "primary", size = "md", className = "", child
   const base = "inline-flex items-center justify-center font-black rounded-2xl transition-all active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none";
   const sizes = { sm: "px-4 py-2 text-sm", md: "px-6 py-3.5 text-base", lg: "px-8 py-4 text-lg" };
   const variants = {
-    primary: "bg-accent text-white hover:bg-accent/90 shadow-lg shadow-accent/20",
-    success: "bg-success text-white hover:bg-success/90 shadow-lg shadow-success/20",
+    primary: "bg-[#4ade80] text-[#060D06] hover:brightness-110 shadow-[0_0_20px_rgba(74,222,128,0.3)]",
+    success: "bg-[#4ade80] text-[#060D06] hover:brightness-110 shadow-[0_0_20px_rgba(74,222,128,0.3)]",
     danger: "bg-danger text-white hover:bg-danger/90 shadow-lg shadow-danger/20",
-    ghost: "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white",
-    outline: "border border-white/20 text-white hover:bg-white/5",
+    ghost: "bg-[rgba(74,222,128,0.08)] border border-[rgba(74,222,128,0.15)] text-white/70 hover:bg-[rgba(74,222,128,0.15)] hover:text-white",
+    outline: "border border-[rgba(74,222,128,0.2)] text-white hover:bg-[rgba(74,222,128,0.05)]",
   };
   return (
     <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
@@ -36,8 +85,8 @@ interface CardProps {
 
 export function Card({ children, className = "", glass = false }: CardProps) {
   const base = glass
-    ? "bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl"
-    : "bg-card border border-white/8 rounded-2xl";
+    ? "glass"
+    : "bg-[#0D1F0D] border border-[rgba(74,222,128,0.1)] rounded-2xl";
   return <div className={`${base} ${className}`}>{children}</div>;
 }
 
@@ -122,9 +171,9 @@ export function CandleChart({ candles, className = "" }: { candles: CandleSpec[]
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={`w-full max-w-[200px] mx-auto ${className}`}>
-      <rect width={w} height={h} rx="8" fill="#0B0F1A" />
+      <rect width={w} height={h} rx="8" fill="#060D06" />
       {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={padding} y1={padding + f * (h - padding * 2)} x2={w - padding} y2={padding + f * (h - padding * 2)} stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+        <line key={f} x1={padding} y1={padding + f * (h - padding * 2)} x2={w - padding} y2={padding + f * (h - padding * 2)} stroke="rgba(74,222,128,0.05)" strokeWidth="1" />
       ))}
       {candles.map((c, i) => {
         const cx = padding + i * colW + colW / 2;

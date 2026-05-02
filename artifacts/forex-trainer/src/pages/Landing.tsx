@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
-import { motion } from "framer-motion";
-import { FadeIn, Card, Button } from "../components/shared";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { FadeIn, Card, Button, Fireflies } from "../components/shared";
 
 const features = [
   {
@@ -35,10 +35,12 @@ const benefits = [
 
 export default function Landing({ onStart }: { onStart: () => void }) {
   const howRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll();
+  const yParallax = useTransform(scrollYProgress, [0, 1], [0, 120]);
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
-
+    <div className="min-h-screen overflow-x-hidden bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
+      <Fireflies />
       {/* ── Nav ─────────────────────────────────────── */}
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-background/80 backdrop-blur-xl border-b border-white/5">
         <div className="flex items-center gap-2">
@@ -52,9 +54,20 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       <section className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center pt-20 overflow-hidden">
         {/* Gradient bg */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-accent/10 rounded-full blur-3xl" />
+          <motion.div style={{ y: yParallax }} className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-[rgba(74,222,128,0.08)] rounded-full blur-3xl" />
           <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-success/5 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-danger/5 rounded-full blur-3xl" />
+          
+          {/* Decorative Vines */}
+          <svg className="absolute top-0 left-0 w-64 h-64 text-accent/15" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2">
+             <path d="M 0 0 Q 30 50 0 100" />
+             <path d="M 20 0 Q 50 60 10 100" />
+          </svg>
+          <svg className="absolute bottom-0 right-0 w-64 h-64 text-accent/15" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2">
+             <path d="M 100 100 Q 70 50 100 0" />
+             <path d="M 80 100 Q 50 40 90 0" />
+          </svg>
+
           {/* Grid overlay */}
           <div
             className="absolute inset-0 opacity-[0.03]"
@@ -70,7 +83,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 bg-accent/10 border border-accent/20 text-accent text-xs font-bold uppercase tracking-widest px-4 py-2 rounded-full mb-8"
+            className="inline-flex items-center gap-2 bg-[rgba(74,222,128,0.1)] border border-[rgba(74,222,128,0.2)] text-[#4ade80] text-xs font-bold uppercase tracking-widest px-4 py-2 rounded-full mb-8"
           >
             <span className="w-2 h-2 bg-accent rounded-full animate-pulse" />
             Gamified Trading Education
@@ -83,7 +96,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
             className="text-5xl sm:text-6xl md:text-7xl font-black text-white leading-none tracking-tight mb-6"
           >
             Train Like a<br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-success">Real Trader</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4ade80] to-[#22d3ee]">Real Trader</span>
           </motion.h1>
 
           <motion.p
@@ -116,9 +129,9 @@ export default function Landing({ onStart }: { onStart: () => void }) {
             transition={{ delay: 0.6 }}
             className="flex items-center justify-center gap-8 mt-16 text-center"
           >
-            {[["11", "Levels"], ["66+", "Questions"], ["3", "Modes"]].map(([num, label]) => (
+            { [["11", "Levels"], ["66+", "Questions"], ["3", "Modes"]].map(([num, label]) => (
               <div key={label}>
-                <div className="text-2xl font-black text-white">{num}</div>
+                <div className="text-2xl font-black text-accent">{num}</div>
                 <div className="text-white/30 text-xs uppercase tracking-widest">{label}</div>
               </div>
             ))}
@@ -138,7 +151,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </section>
 
       {/* ── Features ────────────────────────────────── */}
-      <section className="py-24 px-6">
+      <section className="py-24 px-6 relative z-10">
         <div className="max-w-5xl mx-auto">
           <FadeIn className="text-center mb-16">
             <p className="text-accent text-sm font-bold uppercase tracking-widest mb-3">Why TradeTrainer</p>
@@ -148,7 +161,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
           <div className="grid sm:grid-cols-3 gap-6">
             {features.map((f, i) => (
               <FadeIn key={f.title} delay={i * 0.1}>
-                <Card glass className="p-6 h-full hover:border-accent/20 transition-colors">
+                <Card glass className="p-6 h-full hover:border-accent hover:jungle-glow-lg transition-all duration-300">
                   <div className="text-3xl mb-4">{f.icon}</div>
                   <h3 className="text-white font-black text-lg mb-2">{f.title}</h3>
                   <p className="text-white/50 text-sm leading-relaxed">{f.desc}</p>
@@ -160,7 +173,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </section>
 
       {/* ── How It Works ────────────────────────────── */}
-      <section ref={howRef} className="py-24 px-6 relative">
+      <section ref={howRef} className="py-24 px-6 relative z-10">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute left-0 top-1/2 w-[400px] h-[400px] bg-accent/5 rounded-full blur-3xl" />
         </div>
@@ -173,7 +186,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
           <div className="grid sm:grid-cols-2 gap-6">
             {steps.map((s, i) => (
               <FadeIn key={s.step} delay={i * 0.1}>
-                <Card className="p-6 flex gap-4 hover:border-accent/20 transition-colors">
+                <Card glass className="p-6 flex gap-4 hover:border-accent hover:jungle-glow-lg transition-all duration-300">
                   <div className="text-3xl font-black text-accent/30 tabular-nums shrink-0">{s.step}</div>
                   <div>
                     <h3 className="text-white font-black mb-1">{s.title}</h3>
@@ -187,7 +200,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </section>
 
       {/* ── Benefits ────────────────────────────────── */}
-      <section className="py-24 px-6">
+      <section className="py-24 px-6 relative z-10">
         <div className="max-w-4xl mx-auto">
           <FadeIn className="text-center mb-16">
             <p className="text-success text-sm font-bold uppercase tracking-widest mb-3">Benefits</p>
@@ -209,7 +222,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </section>
 
       {/* ── Final CTA ───────────────────────────────── */}
-      <section className="py-32 px-6 relative overflow-hidden">
+      <section className="py-32 px-6 relative overflow-hidden z-10">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-accent/10 rounded-full blur-3xl" />
         </div>
@@ -223,7 +236,7 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-8 px-6 text-center text-white/20 text-sm">
+      <footer className="border-t border-white/5 py-8 px-6 text-center text-white/20 text-sm bg-background relative z-10">
         TradeTrainer — For educational purposes only. Not financial advice.
       </footer>
     </div>

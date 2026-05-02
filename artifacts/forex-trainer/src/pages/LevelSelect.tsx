@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Button } from "../components/shared";
+import { Button, Fireflies } from "../components/shared";
 
 const MODES = [
   {
@@ -11,9 +11,8 @@ const MODES = [
     tag: "Start Here",
     desc: "Learn the fundamentals through guided lessons and multiple-choice questions. Earn XP, build streaks, and master the basics.",
     features: ["11 learning levels", "66+ questions", "XP & streak system", "Instant feedback"],
-    gradient: "from-success/20 to-success/5",
-    border: "border-success/20 hover:border-success/40",
-    glow: "shadow-success/10",
+    border: "border-[#4ade80]/40 hover:border-[#4ade80]/80",
+    glow: "shadow-[0_0_15px_rgba(74,222,128,0.2)] hover:shadow-[0_0_25px_rgba(74,222,128,0.4)]",
   },
   {
     id: "pro",
@@ -23,9 +22,9 @@ const MODES = [
     tag: "Recommended",
     desc: "Execute real trade decisions on live charts. Set your stop loss and take profit, then see how the market plays out.",
     features: ["Live candlestick charts", "Buy & Sell execution", "Stop Loss & Take Profit", "Trade result analysis"],
-    gradient: "from-accent/20 to-accent/5",
-    border: "border-accent/20 hover:border-accent/40",
-    glow: "shadow-accent/10",
+    border: "border-[#22d3ee]/40 hover:border-[#22d3ee]/80",
+    glow: "shadow-[0_0_15px_rgba(34,211,238,0.2)] hover:shadow-[0_0_25px_rgba(34,211,238,0.4)]",
+    pulseRing: true,
   },
   {
     id: "advanced",
@@ -35,9 +34,8 @@ const MODES = [
     tag: "Coming Soon",
     desc: "Institutional-level concepts — smart money, order flow, multi-timeframe analysis. For serious traders only.",
     features: ["Smart Money Concepts", "Liquidity analysis", "Order flow reading", "Multi-TF strategies"],
-    gradient: "from-red-500/20 to-red-500/5",
     border: "border-red-500/20 hover:border-red-500/40",
-    glow: "shadow-red-500/10",
+    glow: "shadow-[0_0_10px_rgba(239,68,68,0.1)]",
     locked: true,
   },
 ];
@@ -48,11 +46,8 @@ export default function LevelSelect({
   onSelect: (mode: "beginner" | "pro" | "advanced") => void;
 }) {
   return (
-    <div className="min-h-screen flex flex-col px-6 py-10 relative overflow-hidden">
-      {/* Ambient */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-accent/5 rounded-full blur-3xl" />
-      </div>
+    <div className="min-h-screen flex flex-col px-6 py-10 relative overflow-hidden bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
+      <Fireflies />
 
       <div className="relative z-10 max-w-5xl mx-auto w-full flex flex-col flex-1">
         {/* Header */}
@@ -62,7 +57,7 @@ export default function LevelSelect({
           className="text-center mb-12"
         >
           <div className="text-4xl mb-3">📈</div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white mb-2">Choose Your Level</h1>
+          <h1 className="text-3xl sm:text-4xl font-black text-white mb-2 text-glow-accent">Choose Your Level</h1>
           <p className="text-white/40">Select a mode to begin your training session</p>
         </motion.div>
 
@@ -74,13 +69,16 @@ export default function LevelSelect({
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1, duration: 0.4 }}
-              className={`relative flex flex-col bg-gradient-to-b ${mode.gradient} border ${mode.border} rounded-3xl p-6 transition-all shadow-xl ${mode.glow} ${mode.locked ? "opacity-70" : ""}`}
+              className={`relative flex flex-col glass border ${mode.border} rounded-3xl p-6 transition-all ${mode.glow} ${mode.locked ? "opacity-70" : "hover:-translate-y-1"}`}
             >
+              {mode.pulseRing && (
+                <div className="absolute inset-0 rounded-3xl border-2 border-[#22d3ee] opacity-30 animate-pulse pointer-events-none" />
+              )}
               {/* Tag */}
-              <div className="absolute -top-3 left-6">
-                <span className={`text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full ${
-                  mode.id === "beginner" ? "bg-success text-white" :
-                  mode.id === "pro" ? "bg-accent text-white" :
+              <div className="absolute -top-3 left-6 z-10">
+                <span className={`text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg ${
+                  mode.id === "beginner" ? "bg-[#4ade80] text-[#060D06]" :
+                  mode.id === "pro" ? "bg-[#22d3ee] text-[#060D06]" :
                   "bg-white/10 text-white/50"
                 }`}>
                   {mode.tag}
