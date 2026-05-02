@@ -7,10 +7,11 @@ import Beginner from "./pages/Beginner";
 import Pro from "./pages/Pro";
 import Advanced from "./pages/Advanced";
 import ChartPage from "./pages/Chart";
+import NewsScreen from "./pages/NewsScreen";
 import AmbienceToggle from "./components/AmbienceToggle";
 import type { UserProfile } from "./lib/api";
 
-type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart";
+type Screen = "landing" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart" | "news";
 
 const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3 } };
 
@@ -72,6 +73,12 @@ export default function App() {
               onBack={() => setScreen("level-select")}
               userId={user?.id}
             />
+          </motion.div>
+        )}
+
+        {screen === "news" && (
+          <motion.div key="news" {...fade}>
+            <NewsScreen onBack={() => setScreen("level-select")} />
           </motion.div>
         )}
       </AnimatePresence>

@@ -5,7 +5,6 @@ import { Button, Fireflies } from "../components/shared";
 const MODES = [
   {
     id: "beginner",
-    color: "success",
     dot: "🟢",
     label: "Beginner",
     tag: "Start Here",
@@ -16,19 +15,17 @@ const MODES = [
   },
   {
     id: "pro",
-    color: "accent",
     dot: "🔵",
     label: "Pro",
     tag: "Recommended",
-    desc: "Execute real trade decisions on live charts. Set your stop loss and take profit, then see how the market plays out.",
-    features: ["Live candlestick charts", "Buy & Sell execution", "Stop Loss & Take Profit", "Trade result analysis"],
+    desc: "Read real chart scenarios with market stories. Set SL & TP, execute trades, then test your knowledge with a quiz.",
+    features: ["6 structured levels", "Lessons + chart scenarios", "Trade execution", "Level quiz system"],
     border: "border-[#22d3ee]/40 hover:border-[#22d3ee]/80",
     glow: "shadow-[0_0_15px_rgba(34,211,238,0.2)] hover:shadow-[0_0_25px_rgba(34,211,238,0.4)]",
     pulseRing: true,
   },
   {
     id: "advanced",
-    color: "danger",
     dot: "🔴",
     label: "Advanced",
     tag: "Coming Soon",
@@ -43,7 +40,7 @@ const MODES = [
 export default function LevelSelect({
   onSelect,
 }: {
-  onSelect: (mode: "beginner" | "pro" | "advanced" | "chart") => void;
+  onSelect: (mode: "beginner" | "pro" | "advanced" | "chart" | "news") => void;
 }) {
   return (
     <div className="min-h-screen flex flex-col px-6 py-10 relative overflow-hidden bg-gradient-to-b from-[#060D06] to-[#0a1a0a]">
@@ -74,7 +71,6 @@ export default function LevelSelect({
               {mode.pulseRing && (
                 <div className="absolute inset-0 rounded-3xl border-2 border-[#22d3ee] opacity-30 animate-pulse pointer-events-none" />
               )}
-              {/* Tag */}
               <div className="absolute -top-3 left-6 z-10">
                 <span className={`text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg ${
                   mode.id === "beginner" ? "bg-[#4ade80] text-[#060D06]" :
@@ -107,7 +103,7 @@ export default function LevelSelect({
                 variant={mode.id === "beginner" ? "success" : mode.id === "pro" ? "primary" : "ghost"}
                 size="md"
                 className="w-full"
-                onClick={() => onSelect(mode.id as "beginner" | "pro" | "advanced")}
+                onClick={() => !mode.locked && onSelect(mode.id as "beginner" | "pro" | "advanced")}
               >
                 {mode.locked ? "🔒 Coming Soon" : `Start ${mode.label} →`}
               </Button>
@@ -115,40 +111,73 @@ export default function LevelSelect({
           ))}
         </div>
 
-        {/* Live Chart banner */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.4 }}
-          className="mt-6 relative flex flex-col sm:flex-row items-center gap-5 glass border border-[#f59e0b]/30 hover:border-[#f59e0b]/60 rounded-3xl px-6 py-5 hover:shadow-[0_0_25px_rgba(245,158,11,0.25)] transition-all group cursor-pointer hover:-translate-y-0.5"
-          onClick={() => onSelect("chart")}
-        >
-          {/* Live dot */}
-          <div className="absolute -top-3 left-6">
-            <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#f59e0b] text-[#060D06] shadow-lg">
-              <span className="w-1.5 h-1.5 bg-[#060D06] rounded-full animate-pulse" />
-              Live
-            </span>
-          </div>
+        {/* Bottom row: Live Chart + News */}
+        <div className="mt-6 grid sm:grid-cols-2 gap-4">
 
-          <div className="text-4xl mt-1">📊</div>
-
-          <div className="flex-1 text-center sm:text-left">
-            <h3 className="text-lg font-black text-white mb-1">Live TradingView Chart</h3>
-            <p className="text-white/40 text-sm">Real-time charts for XAU/USD, EUR/USD, BTC/USD and more — practice reading price action on live data.</p>
-          </div>
-
-          <div className="flex flex-col items-center gap-2 shrink-0">
-            <div className="flex gap-2 text-xs text-white/30 font-semibold">
-              <span className="px-2 py-0.5 rounded bg-white/5">XAU/USD</span>
-              <span className="px-2 py-0.5 rounded bg-white/5">EUR/USD</span>
-              <span className="px-2 py-0.5 rounded bg-white/5">BTC/USD</span>
+          {/* Live Chart */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4, duration: 0.4 }}
+            className="relative flex flex-col sm:flex-row items-center gap-4 glass border border-[#f59e0b]/30 hover:border-[#f59e0b]/60 rounded-3xl px-5 py-4 hover:shadow-[0_0_25px_rgba(245,158,11,0.25)] transition-all group cursor-pointer hover:-translate-y-0.5"
+            onClick={() => onSelect("chart")}
+          >
+            <div className="absolute -top-3 left-5">
+              <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#f59e0b] text-[#060D06] shadow-lg">
+                <span className="w-1.5 h-1.5 bg-[#060D06] rounded-full animate-pulse" />
+                Live
+              </span>
             </div>
-            <Button variant="ghost" size="sm" className="border-[#f59e0b]/40 text-[#f59e0b] hover:bg-[#f59e0b]/10 w-full">
-              Open Chart →
+
+            <div className="text-3xl mt-1 shrink-0">📊</div>
+
+            <div className="flex-1 text-center sm:text-left">
+              <h3 className="text-base font-black text-white mb-1">Live Chart</h3>
+              <p className="text-white/40 text-xs leading-relaxed">Real-time TradingView charts for XAU/USD, EUR/USD, BTC/USD and more.</p>
+              <div className="flex gap-1.5 mt-2 flex-wrap">
+                {["XAU/USD", "EUR/USD", "BTC/USD"].map(s => (
+                  <span key={s} className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-white/30 font-semibold">{s}</span>
+                ))}
+              </div>
+            </div>
+
+            <Button variant="ghost" size="sm" className="border-[#f59e0b]/40 text-[#f59e0b] hover:bg-[#f59e0b]/10 shrink-0 text-xs">
+              Open →
             </Button>
-          </div>
-        </motion.div>
+          </motion.div>
+
+          {/* Market News */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 0.4 }}
+            className="relative flex flex-col sm:flex-row items-center gap-4 glass border border-[#4ade80]/20 hover:border-[#4ade80]/50 rounded-3xl px-5 py-4 hover:shadow-[0_0_25px_rgba(74,222,128,0.15)] transition-all group cursor-pointer hover:-translate-y-0.5"
+            onClick={() => onSelect("news")}
+          >
+            <div className="absolute -top-3 left-5">
+              <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#4ade80] text-[#060D06] shadow-lg">
+                <span className="w-1.5 h-1.5 bg-[#060D06] rounded-full animate-pulse" />
+                New
+              </span>
+            </div>
+
+            <div className="text-3xl mt-1 shrink-0">📰</div>
+
+            <div className="flex-1 text-center sm:text-left">
+              <h3 className="text-base font-black text-white mb-1">Market News</h3>
+              <p className="text-white/40 text-xs leading-relaxed">Live forex & geopolitical headlines filtered by currency pair.</p>
+              <div className="flex gap-1.5 mt-2 flex-wrap">
+                {["XAU/USD", "EUR/USD", "GBP/USD", "Global"].map(s => (
+                  <span key={s} className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-white/30 font-semibold">{s}</span>
+                ))}
+              </div>
+            </div>
+
+            <Button variant="ghost" size="sm" className="border-[#4ade80]/40 text-[#4ade80] hover:bg-[#4ade80]/10 shrink-0 text-xs">
+              Read →
+            </Button>
+          </motion.div>
+        </div>
 
       </div>
     </div>
