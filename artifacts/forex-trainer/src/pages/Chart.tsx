@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import LiveChart from "../components/LiveChart";
-import MentorChat from "../components/MentorChat";
+import MentorChat, { type ChartAction } from "../components/MentorChat";
+import ChartOverlay, { type ChartLine } from "../components/ChartOverlay";
 import { playTradingLoss, playClick, playLevelComplete } from "../utils/sounds";
 import { submitTrade } from "../lib/api";
 
@@ -76,6 +77,8 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
   const [showHist,    setShowHist]    = useState(true);
   const [fsChart,     setFsChart]     = useState(false);
   const [rightPanel,  setRightPanel]  = useState<"order" | "mentor">("order");
+  const [chartLines,  setChartLines]  = useState<ChartLine[]>([]);
+  const [chartStudies, setChartStudies] = useState<string[]>([]);
 
   const cfgRef      = useRef<Cfg | null>(null);
   const resolvedRef = useRef(false);
@@ -164,6 +167,30 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
     : 50;
   const livePrice  = phase === "active" && cfg ? price : bid;
   const isPos      = livePips >= 0;
+
+  // Visible range for chart overlay (±5× SL distance from current price)
+  const visRange = useMemo(() => {
+    const margin = sym.slPips * sym.pip * 5;
+    return { low: livePrice - margin, high: livePrice + margin };
+  }, [livePrice, sym]);
+
+  // Handle Mentor chart actions
+  const handleAction = useCallback((actions: ChartAction[]) => {
+    for (const action of actions) {
+      if (action.type === "DRAW_LINE" && action.price != null) {
+        const newLine: ChartLine = {
+          id:    `line-${Date.now()}-${Math.random()}`,
+          price: action.price,
+          label: action.label ?? "Level",
+          color: action.color ?? "white",
+        };
+        setChartLines(prev => [...prev, newLine]);
+      } else if (action.type === "ADD_INDICATOR" && action.name) {
+        const name = action.name.toUpperCase();
+        setChartStudies(prev => prev.includes(name) ? prev : [...prev, name]);
+      }
+    }
+  }, []);
 
   // ── Fullscreen chart overlay ────────────────────────────────────────────────
   return (
@@ -314,8 +341,32 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
               : flash === "SELL" ? "shadow-[inset_0_0_40px_rgba(239,68,68,0.12)]"
               : ""
             }`}>
-              <LiveChart symbol={sym.id} interval={tf.id} height="100%" className="h-full" />
+              <LiveChart symbol={sym.id} interval={tf.id} height="100%" className="h-full" studies={chartStudies} />
             </div>
+
+            {/* ── Chart overlay — Mentor price lines ───────────────────── */}
+            <ChartOverlay
+              lines={chartLines}
+              visRange={visRange}
+              dec={sym.dec}
+              onRemove={id => setChartLines(prev => prev.filter(l => l.id !== id))}
+            />
+
+            {/* ── Indicator badges ─────────────────────────────────────── */}
+            {chartStudies.length > 0 && (
+              <div className="absolute top-2 right-2 z-20 flex flex-wrap gap-1 justify-end">
+                {chartStudies.map(s => (
+                  <div key={s} className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-900/80 border border-slate-700 text-[9px] text-slate-400">
+                    <span>{s}</span>
+                    <button
+                      onClick={() => setChartStudies(prev => prev.filter(x => x !== s))}
+                      className="text-slate-600 hover:text-slate-300 transition-colors"
+                    >×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Expand button */}
             <button
               onClick={() => setFsChart(true)}
@@ -360,8 +411,10 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                   className="absolute inset-0 z-10 flex flex-col bg-[#040c1a]"
                 >
                   <MentorChat
+                    onAction={handleAction}
                     context={{
                       symbol: sym.label,
+                      currentPrice: livePrice,
                       xp: res?.xp,
                       streak: res?.streak,
                       activeTrade: phase === "active" && cfg ? {
