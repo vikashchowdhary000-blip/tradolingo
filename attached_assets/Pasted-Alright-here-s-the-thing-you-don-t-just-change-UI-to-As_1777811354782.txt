@@ -1,0 +1,170 @@
+Alright, here’s the thing—you don’t just “change UI to Assassin’s Creed.” If you do it blindly, it’ll look messy or laggy. You need a clear design system + controlled effects so it feels premium, not like a cheap game clone.
+
+Use this prompt in Replit AI 👇
+
+⸻
+
+PROMPT:
+
+You are an elite game UI designer and senior frontend engineer.
+
+Your task is to completely transform the entire app UI into a premium Assassin’s Creed–inspired interface.
+
+⚠️ Strict Rule:
+Do NOT change any functionality, logic, APIs, or features. Only upgrade visual design, animations, layout, and interactions.
+
+⸻
+
+🎯 DESIGN VISION
+
+Create a UI that feels like:
+
+“A professional trading platform inside a high-end stealth game interface”
+
+Style:
+
+* Dark, cinematic, immersive
+* Minimal but powerful
+* Futuristic + ancient Animus vibe
+
+⸻
+
+🎨 GLOBAL DESIGN SYSTEM
+
+Colors
+
+* Primary: #0B0F14 (deep black/blue)
+* Secondary: #121821 (dark slate)
+* Accent: #00F0FF (animus blue glow)
+* Danger: #FF3B3B
+* Subtle gradients + glow overlays
+
+⸻
+
+🧱 LAYOUT
+
+* Convert UI into game dashboard layout
+* Sections should feel like modules/panels
+* Use spacing and alignment like a game HUD
+
+⸻
+
+🔘 BUTTON SYSTEM (VERY IMPORTANT)
+
+Replace ALL buttons with:
+
+* Bracket-style buttons
+* Thin glowing borders
+* Hover:
+    * glow intensifies
+    * slight scale-up (1.05)
+* Click:
+    * ripple or energy pulse
+
+⸻
+
+🧊 PANELS / CARDS
+
+* Glassmorphism dark panels
+* Slight transparency (blur background)
+* Soft glowing edges
+* Hover = lift + shadow + glow
+
+⸻
+
+🖱️ CUSTOM CURSOR
+
+* Replace default cursor with:
+    * sharp triangular or minimal crosshair style
+* On hover:
+    * expand slightly
+    * glow effect
+
+⸻
+
+🌌 BACKGROUND
+
+Add animated background:
+
+* subtle particles / fog
+* grid or animus-style lines
+* VERY lightweight (no lag)
+
+⸻
+
+🔤 TYPOGRAPHY
+
+* Use modern futuristic font (Orbitron / Exo / similar)
+* Slight letter spacing
+* Clear hierarchy:
+    * headings bold
+    * body minimal
+
+⸻
+
+⚡ ANIMATIONS
+
+* Page transitions:
+    * fade + slide (fast, smooth)
+* Hover interactions everywhere
+* Micro animations (no delay-heavy effects)
+
+⸻
+
+🧭 NAVIGATION
+
+* Convert navbar into game menu style
+* Active tab:
+    * glowing underline or side indicator
+* Smooth transitions between sections
+
+⸻
+
+🔊 OPTIONAL (if feasible)
+
+* Add subtle UI sounds:
+    * click
+    * hover tick
+
+⸻
+
+🧩 SPECIAL EFFECTS
+
+* Add “Animus loading effect” on page load
+* Add scan-line or glitch effect (very subtle)
+* Add energy sweep animation on important elements
+
+⸻
+
+⚙️ PERFORMANCE RULES
+
+* Keep everything smooth (60fps feel)
+* Avoid heavy libraries unless optimized
+* Ensure mobile responsiveness
+
+⸻
+
+🚫 DO NOT
+
+* Do not break any existing feature
+* Do not slow down the app
+* Do not overuse effects (keep it premium, not flashy)
+
+⸻
+
+✅ FINAL RESULT
+
+The app should feel:
+
+* premium
+* immersive
+* like a stealth-game interface
+* addictive to use
+
+⸻
+
+If you want to go next level, I can:
+
+* give you exact Tailwind/CSS code
+* or design your home screen + trading dashboard UI layout step-by-step
+* or even optimize it for user retention + conversions (very important for your idea)
