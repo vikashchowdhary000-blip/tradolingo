@@ -68,8 +68,9 @@
   --input: 210 25% 10%;
   --ring: 142 69% 58%;
 
-  --app-font-sans: 'Inter', system-ui, sans-serif;
+  --app-font-sans: 'Rajdhani', 'Inter', system-ui, sans-serif;
   --app-font-mono: 'JetBrains Mono', 'Fira Code', Menlo, monospace;
+  --app-font-orbitron: 'Orbitron', 'Rajdhani', system-ui, sans-serif;
 
   --radius: 0.75rem;
 }
@@ -168,6 +169,56 @@
   .hover\:text-success\/80:hover { color: hsl(var(--success) / 0.8); }
   .hover\:text-danger\/80:hover  { color: hsl(var(--danger) / 0.8); }
 
+  /* ── AC / Game Fonts ── */
+  .font-orbitron { font-family: 'Orbitron', 'Rajdhani', system-ui, sans-serif; }
+  .font-rajdhani { font-family: 'Rajdhani', 'Inter', system-ui, sans-serif; letter-spacing: 0.03em; }
+
+  /* ── AC bracket button ── */
+  .ac-btn {
+    position: relative;
+    clip-path: polygon(7px 0%, calc(100% - 7px) 0%, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0% calc(100% - 7px), 0% 7px);
+    font-family: 'Rajdhani', sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .ac-btn::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 8px; height: 8px;
+    border-top: 1.5px solid currentColor;
+    border-left: 1.5px solid currentColor;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .ac-btn::after {
+    content: "";
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 8px; height: 8px;
+    border-bottom: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* ── Animus scan overlay ── */
+  .animus-scan {
+    position: relative;
+    overflow: hidden;
+  }
+  .animus-scan::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(74,222,128,0.25), transparent);
+    animation: animus-scan-move 8s linear infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+
   /* ── Scanline overlay (optional on top of charts/UI) ── */
   .scanlines::after {
     content: "";
@@ -224,6 +275,14 @@
   60%  { transform: scale(1.15); }
   80%  { transform: scale(0.95); }
   100% { transform: scale(1); opacity: 1; }
+}
+@keyframes animus-scan-move {
+  0%   { top: -5%;  }
+  100% { top: 110%; }
+}
+@keyframes typewriter-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
 }
 
 .animate-shimmer        { animation: shimmer 2.8s linear infinite; background-size: 200% 100%; }
