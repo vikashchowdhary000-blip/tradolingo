@@ -22,14 +22,29 @@ type Screen =
   | "beginner" | "pro" | "advanced" | "chart" | "news"
   | "profile" | "challenges" | "trading-battle" | "friend-dashboard";
 
-const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3 } };
+const fade = {
+  initial:    { opacity: 0 },
+  animate:    { opacity: 1 },
+  exit:       { opacity: 0 },
+  transition: { duration: 0.3 },
+};
 
 export default function App() {
   useEffect(() => { document.documentElement.classList.add("dark"); }, []);
 
-  const [screen,         setScreen]         = useState<Screen>("landing");
-  const [user,           setUser]           = useState<UserProfile | null>(null);
-  const [viewingFriend,  setViewingFriend]  = useState<FriendProfile | null>(null);
+  const [screen,        setScreen]        = useState<Screen>("landing");
+  const [user,          setUser]          = useState<UserProfile | null>(null);
+  const [viewingFriend, setViewingFriend] = useState<FriendProfile | null>(null);
+
+  const handleLogin = (profile: UserProfile) => {
+    setUser(profile);
+    setScreen("level-select");
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setScreen("landing");
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
@@ -50,7 +65,7 @@ export default function App() {
 
         {screen === "login" && (
           <motion.div key="login" {...fade}>
-            <Login onLogin={(profile) => { setUser(profile); setScreen("level-select"); }} />
+            <Login onLogin={handleLogin} />
           </motion.div>
         )}
 
@@ -61,13 +76,18 @@ export default function App() {
               onProfile={() => setScreen("profile")}
               onChallenges={() => setScreen("challenges")}
               onBattle={() => setScreen("trading-battle")}
+              onLogout={handleLogout}
             />
           </motion.div>
         )}
 
         {screen === "beginner" && (
           <motion.div key="beginner" {...fade}>
-            <Beginner onBack={() => setScreen("level-select")} userId={user?.id} initialXP={user?.xp ?? 0} />
+            <Beginner
+              onBack={() => setScreen("level-select")}
+              userId={user?.id}
+              initialXP={user?.xp ?? 0}
+            />
           </motion.div>
         )}
 
@@ -100,6 +120,7 @@ export default function App() {
             <Profile
               onBack={() => setScreen("level-select")}
               onViewFriend={(f) => { setViewingFriend(f); setScreen("friend-dashboard"); }}
+              onLogout={handleLogout}
             />
           </motion.div>
         )}
@@ -121,8 +142,8 @@ export default function App() {
             <FriendDashboard
               friend={viewingFriend}
               onBack={() => setScreen("profile")}
-              onChallenge={(f) => { setViewingFriend(f); setScreen("challenges"); }}
-              onBattle={(f) => { setViewingFriend(f); setScreen("trading-battle"); }}
+              onChallenge={() => setScreen("challenges")}
+              onBattle={() => setScreen("trading-battle")}
             />
           </motion.div>
         )}

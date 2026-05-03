@@ -5,6 +5,7 @@ import {
   Star, AlertCircle, Trophy, Heart as HeartIcon
 } from "lucide-react";
 import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button, Fireflies } from "../components/shared";
+import LevelStory from "../components/LevelStory";
 import { LEVELS } from "../data/questions";
 import { LESSONS } from "../data/lessons";
 import LessonPage from "./LessonPage";
@@ -35,7 +36,7 @@ const STORAGE_KEY         = "tradolingo_completed_levels";
 })();
 
 type FeedbackState = { chosen: number; correct: boolean } | null;
-type SubScreen = "level-list" | "lesson" | "quiz" | "level-complete" | "game-over";
+type SubScreen = "level-list" | "story-intro" | "lesson" | "quiz" | "level-complete" | "story-outro" | "game-over";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -730,11 +731,7 @@ export default function Beginner({
 
   const handleSelectLevel = (id: number) => {
     setSelectedLevel(id);
-    if (hasLesson(id)) {
-      setSubScreen("lesson");
-    } else {
-      setSubScreen("quiz");
-    }
+    setSubScreen("story-intro");
   };
 
   return (
@@ -775,11 +772,35 @@ export default function Beginner({
           isPerfect={results.isPerfect}
           onContinue={() => {
             if ((results.score / results.total) >= 0.6) {
-              setSubScreen("level-list");
+              setSubScreen("story-outro");
             } else {
               setSubScreen("quiz");
             }
           }}
+        />
+      )}
+      {subScreen === "story-intro" && (
+        <LevelStory
+          mode="intro"
+          levelId={selectedLevel}
+          onContinue={() => {
+            if (hasLesson(selectedLevel)) {
+              setSubScreen("lesson");
+            } else {
+              setSubScreen("quiz");
+            }
+          }}
+        />
+      )}
+      {subScreen === "story-outro" && (
+        <LevelStory
+          mode="outro"
+          levelId={selectedLevel}
+          score={results.score}
+          total={results.total}
+          xpEarned={results.xpEarned}
+          isPerfect={results.isPerfect}
+          onContinue={() => setSubScreen("level-list")}
         />
       )}
       {subScreen === "game-over" && (

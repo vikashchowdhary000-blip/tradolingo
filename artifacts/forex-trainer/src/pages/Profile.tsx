@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   User, TrendingUp, Award, Flame, Zap, CheckCircle2, Lock,
   Share2, Copy, ChevronLeft, Star, Trophy, Edit3, Check,
-  Instagram, Twitter, Facebook, Users, Gift, Search,
-  UserPlus, UserMinus, ChevronRight, ExternalLink, X
+  Instagram, Twitter, Settings, Users, UserPlus, UserMinus,
+  ShieldOff, ShieldCheck, LogOut, Eye, EyeOff, Gift, ChevronRight, X, Globe, Bell, BellOff
 } from "lucide-react";
 import { Fireflies, TradolingoLogo } from "../components/shared";
 import { getStreak } from "../utils/streak";
@@ -18,8 +18,15 @@ import {
 } from "../utils/referral";
 import {
   COMMUNITY_TRADERS, getFriends, addFriend, removeFriend, isFriend,
-  searchCommunity, getInitials, type FriendProfile
+  searchCommunity, getInitials as getFriendInitials, type FriendProfile
 } from "../utils/friends";
+import {
+  LEAGUES, getLeague, getLeagueProgress, isPrivate, setPrivacy,
+  getAvatarConfig, saveAvatarConfig, AVATAR_GRADIENTS, AVATAR_ICONS,
+  getFollowing, follow, unfollow, isFollowing,
+  blockUser, unblockUser, isBlocked, getBlocked, getTopicProgress,
+  type AvatarConfig
+} from "../utils/social";
 import { playClick, playUnlock } from "../utils/sounds";
 
 const BEG_KEY     = "tradolingo_completed_levels";
@@ -37,8 +44,12 @@ function loadCompleted(key: string): Set<number> {
 function getTotalXP(): number {
   try { return parseInt(localStorage.getItem(XP_STATS_KEY) ?? "0", 10); } catch { return 0; }
 }
+function getInitials(name: string): string {
+  return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) || "T";
+}
 
-type Tab = "profile" | "progress" | "achievements" | "friends" | "referral";
+type Tab      = "dashboard" | "social" | "progress" | "achievements" | "settings";
+type SocialSub= "following" | "followers" | "blocked";
 
 const rarityGlow: Record<Rarity, string> = {
   legendary: "shadow-[0_0_20px_rgba(251,191,36,0.4)]",
@@ -47,13 +58,30 @@ const rarityGlow: Record<Rarity, string> = {
   common:    "",
 };
 
+// ─── Avatar display ───────────────────────────────────────────────────────────
+function Avatar({ cfg, name, size = 80 }: { cfg: AvatarConfig; name: string; size?: number }) {
+  const sz = `${size}px`;
+  return (
+    <div
+      className="rounded-full flex items-center justify-center font-black select-none shrink-0"
+      style={{
+        width: sz, height: sz, fontSize: cfg.icon ? `${size * 0.42}px` : `${size * 0.28}px`,
+        background: `linear-gradient(135deg, ${cfg.gradientFrom}, ${cfg.gradientTo})`,
+        boxShadow: `0 0 ${size * 0.5}px ${cfg.gradientFrom}40`,
+      }}
+    >
+      {cfg.icon ? cfg.icon : <span style={{ color: "rgba(0,0,0,0.6)" }}>{getInitials(name)}</span>}
+    </div>
+  );
+}
+
 // ─── Achievement Card ─────────────────────────────────────────────────────────
 function AchievementCard({ ach, unlocked }: { ach: Achievement; unlocked: boolean }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
-      className={`relative rounded-2xl p-4 flex flex-col items-center gap-2 text-center border transition-all ${
+      className={`relative rounded-2xl p-4 flex flex-col items-center gap-2 text-center border ${
         unlocked ? `${ach.bgColor} ${ach.borderColor} ${rarityGlow[ach.rarity]}` : "bg-white/[0.03] border-white/[0.07] opacity-50"
       }`}
     >
@@ -76,37 +104,51 @@ function AchievementCard({ ach, unlocked }: { ach: Achievement; unlocked: boolea
   );
 }
 
+// ─── Confirm Dialog ───────────────────────────────────────────────────────────
+function ConfirmDialog({ title, desc, confirmLabel, onConfirm, onCancel }: {
+  title: string; desc: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void;
+}) {
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-6">
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        className="w-full max-w-sm bg-[#0a1a0f] border border-white/[0.1] rounded-3xl p-6 flex flex-col gap-4">
+        <h3 className="text-white font-black text-lg">{title}</h3>
+        <p className="text-white/50 text-sm leading-relaxed">{desc}</p>
+        <div className="flex gap-2">
+          <button onClick={onCancel} className="flex-1 py-3 rounded-xl border border-white/10 text-white/50 hover:text-white/70 text-sm font-bold transition-colors">Cancel</button>
+          <button onClick={onConfirm} className="flex-1 py-3 rounded-xl bg-[rgba(248,113,113,0.15)] border border-[rgba(248,113,113,0.35)] text-[#f87171] font-bold text-sm hover:bg-[rgba(248,113,113,0.25)] transition-colors">{confirmLabel}</button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 // ─── Share Modal ──────────────────────────────────────────────────────────────
 function ShareModal({ onClose, username, begCompleted, proCompleted, streak }: {
   onClose: () => void; username: string; begCompleted: number; proCompleted: number; streak: number;
 }) {
   const [copied, setCopied] = useState(false);
-  const shareText = `🎯 I'm crushing forex trading on Tradolingo!\n\n📚 ${begCompleted} Beginner levels done\n🏛️ ${proCompleted} Pro levels done\n🔥 ${streak}-day streak\n\nJoin me: #Tradolingo #ForexTrading`;
+  const shareText = `🎯 I'm crushing forex trading on Tradolingo!\n\n📚 ${begCompleted} Beginner levels\n🏛️ ${proCompleted} Pro levels\n🔥 ${streak}-day streak\n\nJoin me: #Tradolingo #ForexTrading`;
   const twitterUrl  = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent(shareText)}`;
   const copy = () => { navigator.clipboard.writeText(shareText).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); };
-
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm px-4 pb-6"
-      onClick={onClose}>
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm px-4 pb-6" onClick={onClose}>
       <motion.div initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }}
         onClick={e => e.stopPropagation()}
         className="w-full max-w-sm bg-[#0a1a0f] border border-[rgba(74,222,128,0.2)] rounded-3xl p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h3 className="text-white font-black text-lg">Share Progress</h3>
-          <button onClick={onClose} className="text-white/30 hover:text-white/60 transition-colors"><X className="w-5 h-5" /></button>
-        </div>
-        <div className="rounded-2xl bg-[#040c0a] border border-[rgba(74,222,128,0.1)] p-4">
-          <div className="flex items-center gap-2 mb-2"><TradolingoLogo size={18} /><span className="text-[#4ade80] text-xs font-black">Tradolingo</span></div>
-          <p className="text-white/65 text-xs leading-relaxed whitespace-pre-line">{shareText}</p>
+          <button onClick={onClose} className="text-white/30 hover:text-white/60"><X className="w-5 h-5" /></button>
         </div>
         <div className="flex flex-col gap-2">
           <a href={twitterUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#1da1f2]/10 border border-[#1da1f2]/25 text-[#1da1f2] font-bold text-sm hover:bg-[#1da1f2]/15 transition-colors">
-            <Twitter className="w-4 h-4" strokeWidth={1.5} /> Share on Twitter / X
+            <Twitter className="w-4 h-4" /> Share on Twitter / X
           </a>
           <a href={facebookUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#1877f2]/10 border border-[#1877f2]/25 text-[#1877f2] font-bold text-sm hover:bg-[#1877f2]/15 transition-colors">
-            <Facebook className="w-4 h-4" strokeWidth={1.5} /> Share on Facebook
+            <Share2 className="w-4 h-4" /> Share on Facebook
           </a>
           <button onClick={copy} className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[rgba(228,64,95,0.1)] border border-[rgba(228,64,95,0.25)] text-[#e4405f] font-bold text-sm hover:bg-[rgba(228,64,95,0.15)] transition-colors">
             {copied ? <Check className="w-4 h-4" /> : <Instagram className="w-4 h-4" />}
@@ -118,70 +160,74 @@ function ShareModal({ onClose, username, begCompleted, proCompleted, streak }: {
   );
 }
 
-// ─── Friend Row ───────────────────────────────────────────────────────────────
-function FriendRow({
-  friend, onView, isAdded, onToggle,
-}: {
-  friend:   FriendProfile;
-  onView:   (f: FriendProfile) => void;
-  isAdded:  boolean;
-  onToggle: (f: FriendProfile) => void;
+// ─── Social Row ───────────────────────────────────────────────────────────────
+function SocialRow({ friend, onView, onFollowToggle, onBlock }: {
+  friend: FriendProfile; onView: () => void; onFollowToggle: () => void; onBlock: () => void;
 }) {
+  const following = isFollowing(friend.id);
+  const blocked   = isBlocked(friend.id);
   return (
-    <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.07] hover:border-white/[0.12] transition-colors">
-      <div className="relative shrink-0">
+    <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.07]">
+      <div className="relative shrink-0 cursor-pointer" onClick={onView}>
         <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-black"
           style={{ backgroundColor: friend.avatarColor + "25", border: `2px solid ${friend.avatarColor}60` }}>
-          <span style={{ color: friend.avatarColor }}>{getInitials(friend.name)}</span>
+          <span style={{ color: friend.avatarColor }}>{getFriendInitials(friend.name)}</span>
         </div>
         <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#040c0a] ${friend.online ? "bg-[#4ade80]" : "bg-white/20"}`} />
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 cursor-pointer" onClick={onView}>
         <div className="flex items-center gap-1.5">
           <span className="text-white font-bold text-sm truncate">{friend.name}</span>
-          <span className="text-sm">{friend.country}</span>
+          <span>{friend.country}</span>
         </div>
-        <div className="text-white/35 text-[10px] mt-0.5">
-          Lv {Math.floor(friend.xp / 100) + 1} · {friend.accuracy}% acc · {friend.streak}d streak
-        </div>
+        <div className="text-white/35 text-[10px]">Lv {Math.floor(friend.xp / 100) + 1} · {friend.accuracy}% acc</div>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button onClick={() => onView(friend)}
-          className="w-8 h-8 rounded-xl bg-[rgba(74,222,128,0.08)] border border-[rgba(74,222,128,0.2)] flex items-center justify-center text-[#4ade80] hover:bg-[rgba(74,222,128,0.15)] transition-colors">
-          <ChevronRight className="w-4 h-4" strokeWidth={2} />
-        </button>
-        <button onClick={() => onToggle(friend)}
-          className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
-            isAdded
-              ? "bg-[rgba(248,113,113,0.08)] border border-[rgba(248,113,113,0.2)] text-[#f87171] hover:bg-[rgba(248,113,113,0.15)]"
-              : "bg-[rgba(74,222,128,0.08)] border border-[rgba(74,222,128,0.2)] text-[#4ade80] hover:bg-[rgba(74,222,128,0.15)]"
+      <div className="flex items-center gap-1.5">
+        {!blocked && (
+          <button onClick={onFollowToggle}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
+              following
+                ? "bg-white/[0.05] border border-white/[0.1] text-white/45 hover:border-red-400/30 hover:text-red-400"
+                : "bg-[rgba(74,222,128,0.1)] border border-[rgba(74,222,128,0.25)] text-[#4ade80] hover:bg-[rgba(74,222,128,0.18)]"
+            }`}>
+            {following ? "Unfollow" : <><UserPlus className="w-3 h-3" />Follow</>}
+          </button>
+        )}
+        <button onClick={onBlock}
+          className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
+            blocked
+              ? "bg-[rgba(74,222,128,0.1)] border border-[rgba(74,222,128,0.2)] text-[#4ade80]"
+              : "bg-white/[0.04] border border-white/[0.08] text-white/25 hover:text-red-400 hover:border-red-400/25"
           }`}>
-          {isAdded ? <UserMinus className="w-3.5 h-3.5" strokeWidth={2} /> : <UserPlus className="w-3.5 h-3.5" strokeWidth={2} />}
+          {blocked ? <ShieldCheck className="w-3.5 h-3.5" strokeWidth={2} /> : <ShieldOff className="w-3.5 h-3.5" strokeWidth={2} />}
         </button>
       </div>
     </div>
   );
 }
 
-// ─── Profile Root ─────────────────────────────────────────────────────────────
+// ─── Main Profile Component ───────────────────────────────────────────────────
 export default function Profile({
-  onBack,
-  onViewFriend,
+  onBack, onViewFriend, onLogout,
 }: {
-  onBack:        () => void;
-  onViewFriend:  (f: FriendProfile) => void;
+  onBack:       () => void;
+  onViewFriend: (f: FriendProfile) => void;
+  onLogout:     () => void;
 }) {
-  const [tab,         setTab]         = useState<Tab>("profile");
-  const [username,    setUsername]    = useState(() => localStorage.getItem(NAME_KEY) ?? "Trader");
-  const [editName,    setEditName]    = useState(false);
-  const [nameInput,   setNameInput]   = useState(username);
-  const [showShare,   setShowShare]   = useState(false);
-  const [searchQ,     setSearchQ]     = useState("");
-  const [friends,     setFriends]     = useState<FriendProfile[]>(() => getFriends());
-  const [refData,     setRefData]     = useState<ReferralData>(() => getOrCreateReferral(localStorage.getItem(NAME_KEY) ?? "Trader"));
-  const [copiedCode,  setCopiedCode]  = useState(false);
-  const [copiedLink,  setCopiedLink]  = useState(false);
-  const [simulating,  setSimulating]  = useState(false);
+  const [tab,          setTab]          = useState<Tab>("dashboard");
+  const [socialSub,    setSocialSub]    = useState<SocialSub>("following");
+  const [username,     setUsername]     = useState(() => localStorage.getItem(NAME_KEY) ?? "Trader");
+  const [editName,     setEditName]     = useState(false);
+  const [nameInput,    setNameInput]    = useState(username);
+  const [showShare,    setShowShare]    = useState(false);
+  const [showLogout,   setShowLogout]   = useState(false);
+  const [avatarCfg,    setAvatarCfg]    = useState<AvatarConfig>(getAvatarConfig);
+  const [privacyOn,    setPrivacyOn]    = useState(isPrivate);
+  const [notifOn,      setNotifOn]      = useState(true);
+  const [refData,      setRefData]      = useState<ReferralData>(() => getOrCreateReferral(localStorage.getItem(NAME_KEY) ?? "Trader"));
+  const [copiedCode,   setCopiedCode]   = useState(false);
+  const [simulating,   setSimulating]   = useState(false);
+  const [, forceUpdate] = useState(0);
 
   const begCompleted = loadCompleted(BEG_KEY);
   const proCompleted = loadCompleted(PRO_KEY);
@@ -193,6 +239,19 @@ export default function Profile({
   const xpProgress   = totalXP % XP_PER_LEVEL;
   const accuracy     = stats.totalAnswers > 0 ? Math.round((stats.correctAnswers / stats.totalAnswers) * 100) : 0;
   const unlockedCount= ACHIEVEMENTS.filter(a => unlocked.has(a.id)).length;
+  const league       = getLeague(totalXP);
+  const leagueProgress = getLeagueProgress(totalXP);
+  const topics       = getTopicProgress(begCompleted);
+  const friends      = getFriends();
+
+  // Simulated followers based on XP (community traders who follow you)
+  const simulatedFollowers = COMMUNITY_TRADERS.filter((_, i) => {
+    const threshold = [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 5000, 6000, 7000, 8000][i] ?? 9999;
+    return totalXP >= threshold / 10;
+  }).slice(0, Math.min(Math.floor(totalXP / 200) + 1, COMMUNITY_TRADERS.length));
+
+  const following = COMMUNITY_TRADERS.filter(f => isFollowing(f.id));
+  const blocked   = COMMUNITY_TRADERS.filter(f => isBlocked(f.id));
 
   const sortedAch = [...ACHIEVEMENTS].sort((a, b) => {
     const ra = RARITY_ORDER.indexOf(a.rarity); const rb = RARITY_ORDER.indexOf(b.rarity);
@@ -202,56 +261,37 @@ export default function Profile({
 
   const saveName = useCallback(() => {
     const n = nameInput.trim() || "Trader";
-    setUsername(n);
-    try { localStorage.setItem(NAME_KEY, n); } catch {}
+    setUsername(n); try { localStorage.setItem(NAME_KEY, n); } catch {}
     setEditName(false);
   }, [nameInput]);
 
-  const searchResults = searchCommunity(searchQ);
-
-  const handleToggleFriend = (f: FriendProfile) => {
-    if (isFriend(f.id)) { removeFriend(f.id); setFriends(getFriends()); playClick(); }
-    else { addFriend(f); setFriends(getFriends()); playUnlock(); }
+  const handleAvatarChange = (patch: Partial<AvatarConfig>) => {
+    const next = { ...avatarCfg, ...patch };
+    setAvatarCfg(next); saveAvatarConfig(next);
   };
 
-  const copyReferralCode = () => {
-    navigator.clipboard.writeText(refData.code).catch(() => {});
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+  const handlePrivacyToggle = () => {
+    const next = !privacyOn; setPrivacyOn(next); setPrivacy(next);
   };
 
-  const copyReferralLink = () => {
-    const link = `https://tradolingo.app/join?ref=${refData.code}`;
-    navigator.clipboard.writeText(link).catch(() => {});
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-  };
-
-  const simulateReferral = () => {
-    if (simulating || refData.registeredCount >= 5) return;
-    setSimulating(true);
-    setTimeout(() => {
-      const updated = recordReferralRegistration();
-      setRefData(updated);
-      setSimulating(false);
-      playUnlock();
-    }, 1200);
+  const copyRefCode = () => {
+    navigator.clipboard.writeText(refData.code).catch(() => {}); setCopiedCode(true); setTimeout(() => setCopiedCode(false), 2000);
   };
 
   const tabs: { id: Tab; label: string; Icon: typeof User }[] = [
-    { id: "profile",      label: "Profile",  Icon: User       },
+    { id: "dashboard",    label: "Home",     Icon: User       },
+    { id: "social",       label: "Social",   Icon: Users      },
     { id: "progress",     label: "Progress", Icon: TrendingUp },
     { id: "achievements", label: "Wins",     Icon: Award      },
-    { id: "friends",      label: "Friends",  Icon: Users      },
-    { id: "referral",     label: "Refer",    Icon: Gift       },
+    { id: "settings",     label: "Settings", Icon: Settings   },
   ];
 
   return (
     <div className="flex flex-col min-h-screen bg-[#040c0a] overflow-x-hidden">
-      <Fireflies count={30} />
+      <Fireflies count={25} />
 
       {/* Header */}
-      <div className="relative z-10 flex items-center gap-3 px-4 pt-5 pb-3 max-w-md mx-auto w-full">
+      <div className="relative z-10 flex items-center gap-3 px-4 pt-5 pb-2 max-w-md mx-auto w-full">
         <button onClick={onBack} className="text-white/30 hover:text-white/70 p-1 -ml-1 transition-colors">
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -263,7 +303,7 @@ export default function Profile({
       </div>
 
       {/* Tab bar */}
-      <div className="relative z-10 flex max-w-md mx-auto w-full px-4 gap-0.5 mb-2">
+      <div className="relative z-10 flex max-w-md mx-auto w-full px-4 gap-0.5 mb-1">
         {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`flex-1 flex flex-col items-center gap-0.5 py-2 rounded-xl text-[9px] font-bold transition-all ${
@@ -279,120 +319,294 @@ export default function Profile({
 
       <AnimatePresence mode="wait">
 
-        {/* ─── Profile Tab ─────────────────────────────────────────────── */}
-        {tab === "profile" && (
-          <motion.div key="profile" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="relative z-10 flex flex-col gap-5 px-4 py-4 max-w-md mx-auto w-full pb-12">
-            {/* Avatar */}
-            <div className="flex flex-col items-center gap-3 py-4">
-              <div className="relative">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#4ade80] to-[#16a34a] flex items-center justify-center shadow-[0_0_30px_rgba(74,222,128,0.35)] text-[#051205] text-2xl font-black select-none">
-                  {getInitials(username)}
-                </div>
-                <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center text-[#051205] text-[10px] font-black shadow-[0_0_10px_rgba(74,222,128,0.4)]">
-                  {xpLevel}
+        {/* ─── DASHBOARD ─────────────────────────────────────────────── */}
+        {tab === "dashboard" && (
+          <motion.div key="dashboard" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="relative z-10 flex flex-col gap-4 px-4 py-3 max-w-md mx-auto w-full pb-12">
+
+            {/* Avatar + identity */}
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06]">
+              <div className="relative cursor-pointer" onClick={() => setTab("settings")}>
+                <Avatar cfg={avatarCfg} name={username} size={72} />
+                <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#040c0a] border border-[rgba(74,222,128,0.3)] flex items-center justify-center">
+                  <Edit3 className="w-3 h-3 text-[#4ade80]/60" strokeWidth={2} />
                 </div>
               </div>
-              {editName ? (
-                <div className="flex items-center gap-2">
-                  <input autoFocus value={nameInput} onChange={e => setNameInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === "Enter") saveName(); if (e.key === "Escape") setEditName(false); }}
-                    className="bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.25)] rounded-xl px-3 py-1.5 text-white text-base font-black text-center outline-none focus:border-[rgba(74,222,128,0.55)] w-40"
-                    maxLength={24} />
-                  <button onClick={saveName} className="w-7 h-7 rounded-full bg-[rgba(74,222,128,0.15)] border border-[rgba(74,222,128,0.3)] text-[#4ade80] flex items-center justify-center hover:bg-[rgba(74,222,128,0.25)] transition-colors">
-                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+              <div className="flex-1 min-w-0">
+                {editName ? (
+                  <div className="flex items-center gap-2 mb-1">
+                    <input autoFocus value={nameInput} onChange={e => setNameInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === "Enter") saveName(); if (e.key === "Escape") setEditName(false); }}
+                      className="flex-1 bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.25)] rounded-xl px-3 py-1.5 text-white text-sm font-black outline-none w-28"
+                      maxLength={24} />
+                    <button onClick={saveName} className="w-7 h-7 rounded-full bg-[rgba(74,222,128,0.15)] border border-[rgba(74,222,128,0.3)] text-[#4ade80] flex items-center justify-center">
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={() => { setNameInput(username); setEditName(true); }} className="flex items-center gap-2 mb-1 group">
+                    <span className="text-white font-black text-lg">{username}</span>
+                    <Edit3 className="w-3 h-3 text-white/20 group-hover:text-white/50 transition-colors" />
                   </button>
+                )}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* League badge */}
+                  <div className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-black"
+                    style={{ backgroundColor: league.color + "18", border: `1px solid ${league.color}40`, color: league.color }}>
+                    {league.emoji} {league.name}
+                  </div>
+                  {/* Privacy */}
+                  <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold ${
+                    privacyOn ? "bg-white/[0.05] border border-white/[0.1] text-white/30" : "bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.2)] text-[#4ade80]/60"
+                  }`}>
+                    {privacyOn ? <EyeOff className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
+                    {privacyOn ? "Private" : "Public"}
+                  </div>
                 </div>
-              ) : (
-                <button onClick={() => { setNameInput(username); setEditName(true); }} className="flex items-center gap-2 group">
-                  <span className="text-white font-black text-xl">{username}</span>
-                  <Edit3 className="w-3.5 h-3.5 text-white/25 group-hover:text-white/55 transition-colors" strokeWidth={2} />
-                </button>
-              )}
-              <div className="flex items-center gap-3 text-xs text-white/35 font-medium">
-                <span>Level {xpLevel}</span><span>·</span>
-                <span className="text-[#4ade80] font-bold">{totalXP} XP Total</span>
-              </div>
-              <div className="w-full max-w-[260px]">
-                <div className="flex justify-between text-[10px] text-white/25 mb-1.5 font-medium">
-                  <span>Level {xpLevel}</span>
-                  <span>{xpProgress}/{XP_PER_LEVEL} XP to {xpLevel + 1}</span>
-                </div>
-                <div className="w-full h-2.5 bg-white/[0.07] rounded-full overflow-hidden">
-                  <motion.div initial={{ width: 0 }} animate={{ width: `${(xpProgress / XP_PER_LEVEL) * 100}%` }}
-                    transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-                    className="h-full bg-gradient-to-r from-[#4ade80] to-[#22c55e] rounded-full" />
-                </div>
+                <div className="text-white/30 text-[10px] mt-1 font-medium">{league.rank} · Level {xpLevel}</div>
               </div>
             </div>
-            {/* Streak */}
-            {streak.current > 0 && (
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-[rgba(251,146,60,0.12)] to-[rgba(251,146,60,0.05)] border border-[rgba(251,146,60,0.25)]">
-                <div className="w-12 h-12 rounded-xl bg-[rgba(251,146,60,0.15)] flex items-center justify-center shrink-0">
-                  <Flame className="w-6 h-6 text-orange-400" strokeWidth={1.5} />
-                </div>
-                <div className="flex-1">
-                  <p className="text-white font-black text-lg leading-none">{streak.current} Day Streak</p>
-                  <p className="text-orange-400/70 text-xs mt-0.5">{streak.current >= 7 ? "You're on fire!" : "Keep the streak alive — come back tomorrow!"}</p>
-                </div>
-                {streak.longest > 1 && <div className="text-right shrink-0"><div className="text-orange-400/50 text-[9px] font-semibold uppercase tracking-widest">Best</div><div className="text-orange-400 font-black text-sm">{streak.longest}</div></div>}
-              </div>
-            )}
-            {/* Stats grid */}
-            <div className="grid grid-cols-2 gap-3">
+
+            {/* Stats row */}
+            <div className="grid grid-cols-4 gap-2">
               {[
-                { label: "Beginner Levels", value: `${begCompleted.size}/${BEG_TOTAL}`, color: "text-[#4ade80]",  icon: <Zap   className="w-4 h-4 text-[#4ade80]"   strokeWidth={1.5} /> },
-                { label: "Pro Levels",      value: `${proCompleted.size}/${PRO_TOTAL}`, color: "text-[#22d3ee]",  icon: <Trophy className="w-4 h-4 text-[#22d3ee]"  strokeWidth={1.5} /> },
-                { label: "Quiz Accuracy",   value: `${accuracy}%`,                     color: "text-amber-400", icon: <Star  className="w-4 h-4 text-amber-400"    strokeWidth={1.5} /> },
-                { label: "Achievements",    value: `${unlockedCount}/${ACHIEVEMENTS.length}`, color: "text-purple-400", icon: <Award className="w-4 h-4 text-purple-400" strokeWidth={1.5} /> },
+                { val: `${totalXP}`, label: "XP",      color: "#4ade80"  },
+                { val: `${streak.current}🔥`, label: "Streak",  color: "#fb923c"  },
+                { val: `${accuracy}%`, label: "Accuracy", color: "#fbbf24"  },
+                { val: `${friends.length}`, label: "Friends",  color: "#22d3ee"  },
               ].map(s => (
-                <div key={s.label} className="glass rounded-2xl p-4 border border-white/[0.06]">
-                  <div className="flex items-center gap-2 mb-2">{s.icon}<span className="text-white/35 text-[10px] font-semibold uppercase tracking-wider">{s.label}</span></div>
-                  <div className={`text-2xl font-black tabular-nums ${s.color}`}>{s.value}</div>
+                <div key={s.label} className="flex flex-col items-center py-3 rounded-2xl bg-white/[0.03] border border-white/[0.05]">
+                  <div className="text-base font-black" style={{ color: s.color }}>{s.val}</div>
+                  <div className="text-white/30 text-[9px] font-semibold mt-0.5">{s.label}</div>
                 </div>
               ))}
             </div>
-            {/* Social share */}
-            <div className="flex flex-col gap-2">
-              <p className="text-white/25 text-[10px] font-semibold uppercase tracking-widest text-center">Share Your Progress</p>
-              <div className="grid grid-cols-3 gap-2">
-                <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`🎯 ${begCompleted.size} Beginner + ${proCompleted.size} Pro levels on Tradolingo! 🔥 #ForexTrading`)}`}
-                  target="_blank" rel="noopener noreferrer"
-                  className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-[#1da1f2]/10 border border-[#1da1f2]/20 text-[#1da1f2] hover:bg-[#1da1f2]/15 transition-colors">
-                  <Twitter className="w-5 h-5" strokeWidth={1.5} /><span className="text-[10px] font-bold">Twitter</span>
-                </a>
-                <a href={`https://www.facebook.com/sharer/sharer.php?quote=${encodeURIComponent("Learning forex on Tradolingo! #ForexTrading")}`}
-                  target="_blank" rel="noopener noreferrer"
-                  className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-[#1877f2]/10 border border-[#1877f2]/20 text-[#1877f2] hover:bg-[#1877f2]/15 transition-colors">
-                  <Facebook className="w-5 h-5" strokeWidth={1.5} /><span className="text-[10px] font-bold">Facebook</span>
-                </a>
-                <button onClick={() => setShowShare(true)}
-                  className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-[rgba(228,64,95,0.1)] border border-[rgba(228,64,95,0.2)] text-[#e4405f] hover:bg-[rgba(228,64,95,0.15)] transition-colors">
-                  <Instagram className="w-5 h-5" strokeWidth={1.5} /><span className="text-[10px] font-bold">Instagram</span>
-                </button>
+
+            {/* League progress */}
+            <div className="p-4 rounded-2xl border" style={{ backgroundColor: league.color + "0a", borderColor: league.color + "30" }}>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">{league.emoji}</span>
+                  <div>
+                    <p className="font-black text-sm" style={{ color: league.color }}>{league.name} League</p>
+                    <p className="text-white/35 text-[10px] font-medium">{league.rank}</p>
+                  </div>
+                </div>
+                {leagueProgress.next && (
+                  <div className="text-right">
+                    <p className="text-white/25 text-[10px]">Next: {leagueProgress.next.emoji} {leagueProgress.next.name}</p>
+                    <p className="text-white/35 text-[10px] font-bold">{leagueProgress.xpNeeded} XP needed</p>
+                  </div>
+                )}
               </div>
+              <div className="w-full h-2.5 bg-white/[0.07] rounded-full overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${leagueProgress.pct}%` }}
+                  transition={{ duration: 0.9, ease: "easeOut" }}
+                  className="h-full rounded-full"
+                  style={{ background: `linear-gradient(90deg, ${league.color}aa, ${league.color})` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-white/25 mt-1 font-medium">
+                <span>{leagueProgress.xpIntoLeague} XP into {league.name}</span>
+                <span>{leagueProgress.pct}%</span>
+              </div>
+            </div>
+
+            {/* Topics mastery — Duolingo-style */}
+            <div className="glass rounded-2xl p-4 border border-[rgba(74,222,128,0.1)]">
+              <p className="text-white/30 text-[10px] font-semibold uppercase tracking-widest mb-3">Topics You're Mastering</p>
+              <div className="flex flex-col gap-3">
+                {topics.map(t => (
+                  <div key={t.label}>
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base">{t.emoji}</span>
+                        <span className="text-white/60 text-xs font-semibold">{t.label}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {t.total > 0 && <span className="text-[10px] font-black" style={{ color: t.color }}>{t.completed}/{t.total}</span>}
+                        {t.pct === 100 && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: t.color }} strokeWidth={2.5} />}
+                      </div>
+                    </div>
+                    {t.total > 0 ? (
+                      <div className="w-full h-2 bg-white/[0.07] rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${t.pct}%` }}
+                          transition={{ duration: 0.8, ease: "easeOut" }}
+                          className="h-full rounded-full"
+                          style={{ backgroundColor: t.color }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-full h-2 bg-white/[0.04] rounded-full flex items-center">
+                        <span className="text-white/20 text-[9px] ml-2">Coming soon</span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Followers quick stats */}
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { val: simulatedFollowers.length, label: "Followers", onClick: () => { setTab("social"); setSocialSub("followers"); } },
+                { val: following.length,          label: "Following", onClick: () => { setTab("social"); setSocialSub("following"); } },
+                { val: friends.length,            label: "Friends",   onClick: () => { setTab("social"); setSocialSub("following"); } },
+              ].map(s => (
+                <button key={s.label} onClick={s.onClick}
+                  className="flex flex-col items-center py-3 rounded-2xl bg-[rgba(34,211,238,0.05)] border border-[rgba(34,211,238,0.12)] hover:border-[rgba(34,211,238,0.3)] transition-colors">
+                  <div className="text-xl font-black text-[#22d3ee]">{s.val}</div>
+                  <div className="text-white/30 text-[10px] font-semibold mt-0.5">{s.label}</div>
+                </button>
+              ))}
             </div>
           </motion.div>
         )}
 
-        {/* ─── Progress Tab ─────────────────────────────────────────────── */}
+        {/* ─── SOCIAL ────────────────────────────────────────────────── */}
+        {tab === "social" && (
+          <motion.div key="social" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="relative z-10 flex flex-col gap-4 px-4 py-3 max-w-md mx-auto w-full pb-12">
+            {/* Sub tabs */}
+            <div className="flex gap-1 p-1 rounded-2xl bg-white/[0.03] border border-white/[0.06]">
+              {(["following", "followers", "blocked"] as SocialSub[]).map(s => (
+                <button key={s} onClick={() => setSocialSub(s)}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-all ${
+                    socialSub === s ? "bg-[rgba(74,222,128,0.12)] border border-[rgba(74,222,128,0.25)] text-[#4ade80]" : "text-white/30 hover:text-white/55"
+                  }`}>
+                  {s} {s === "following" ? `(${following.length})` : s === "followers" ? `(${simulatedFollowers.length})` : `(${blocked.length})`}
+                </button>
+              ))}
+            </div>
+
+            {/* Following */}
+            {socialSub === "following" && (
+              <div className="flex flex-col gap-2">
+                {following.length === 0 ? (
+                  <div className="text-center py-10 flex flex-col items-center gap-2">
+                    <Users className="w-10 h-10 text-white/10" strokeWidth={1} />
+                    <p className="text-white/25 text-sm">You're not following anyone yet.</p>
+                    <p className="text-white/15 text-xs">Go to Progress → Friends to discover traders.</p>
+                  </div>
+                ) : following.map(f => (
+                  <SocialRow key={f.id} friend={f}
+                    onView={() => onViewFriend(f)}
+                    onFollowToggle={() => { unfollow(f.id); forceUpdate(n => n + 1); playClick(); }}
+                    onBlock={() => { blockUser(f.id); forceUpdate(n => n + 1); playClick(); }}
+                  />
+                ))}
+                {/* Suggestions */}
+                {COMMUNITY_TRADERS.filter(f => !isFollowing(f.id) && !isBlocked(f.id)).slice(0, 4).length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-white/25 text-[10px] font-semibold uppercase tracking-widest mb-2">Suggested for you</p>
+                    {COMMUNITY_TRADERS.filter(f => !isFollowing(f.id) && !isBlocked(f.id)).slice(0, 4).map(f => (
+                      <div key={f.id} className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] mb-2">
+                        <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-black shrink-0"
+                          style={{ backgroundColor: f.avatarColor + "25", border: `2px solid ${f.avatarColor}60` }}>
+                          <span style={{ color: f.avatarColor }}>{getFriendInitials(f.name)}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-white text-sm font-bold truncate">{f.name} {f.country}</div>
+                          <div className="text-white/30 text-[10px]">Lv {Math.floor(f.xp / 100) + 1} · {f.accuracy}% acc</div>
+                        </div>
+                        <button onClick={() => { follow(f.id); forceUpdate(n => n + 1); playUnlock(); }}
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-[rgba(74,222,128,0.1)] border border-[rgba(74,222,128,0.25)] text-[#4ade80] hover:bg-[rgba(74,222,128,0.18)] transition-colors">
+                          <UserPlus className="w-3 h-3" /> Follow
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Followers */}
+            {socialSub === "followers" && (
+              <div className="flex flex-col gap-2">
+                {simulatedFollowers.length === 0 ? (
+                  <div className="text-center py-10 flex flex-col items-center gap-2">
+                    <Users className="w-10 h-10 text-white/10" strokeWidth={1} />
+                    <p className="text-white/25 text-sm">No followers yet.</p>
+                    <p className="text-white/15 text-xs">Earn more XP to attract community traders.</p>
+                  </div>
+                ) : simulatedFollowers.map(f => (
+                  <div key={f.id} className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.07]">
+                    <div className="relative shrink-0">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-black"
+                        style={{ backgroundColor: f.avatarColor + "25", border: `2px solid ${f.avatarColor}60` }}>
+                        <span style={{ color: f.avatarColor }}>{getFriendInitials(f.name)}</span>
+                      </div>
+                      <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#040c0a] ${f.online ? "bg-[#4ade80]" : "bg-white/20"}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-white font-bold text-sm truncate">{f.name} {f.country}</div>
+                      <div className="text-white/35 text-[10px]">Lv {Math.floor(f.xp / 100) + 1} · {f.xp.toLocaleString()} XP</div>
+                    </div>
+                    <button onClick={() => onViewFriend(f)}
+                      className="w-8 h-8 rounded-xl bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.18)] flex items-center justify-center text-[#4ade80] hover:bg-[rgba(74,222,128,0.15)] transition-colors">
+                      <ChevronRight className="w-4 h-4" strokeWidth={2} />
+                    </button>
+                  </div>
+                ))}
+                {totalXP < 200 && (
+                  <div className="mt-2 p-3 rounded-2xl bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)] text-center">
+                    <p className="text-white/40 text-xs">Earn more XP to grow your followers!</p>
+                    <p className="text-[#4ade80] text-xs font-bold mt-0.5">Every level completed builds your reputation.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Blocked */}
+            {socialSub === "blocked" && (
+              <div className="flex flex-col gap-2">
+                {blocked.length === 0 ? (
+                  <div className="text-center py-10 flex flex-col items-center gap-2">
+                    <ShieldCheck className="w-10 h-10 text-white/10" strokeWidth={1} />
+                    <p className="text-white/25 text-sm">No blocked users.</p>
+                  </div>
+                ) : blocked.map(f => (
+                  <div key={f.id} className="flex items-center gap-3 p-3 rounded-2xl bg-[rgba(248,113,113,0.05)] border border-[rgba(248,113,113,0.15)]">
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-black opacity-40"
+                      style={{ backgroundColor: f.avatarColor + "15", border: `2px solid ${f.avatarColor}30` }}>
+                      <span style={{ color: f.avatarColor }}>{getFriendInitials(f.name)}</span>
+                    </div>
+                    <div className="flex-1 min-w-0 opacity-40">
+                      <div className="text-white font-bold text-sm truncate">{f.name}</div>
+                    </div>
+                    <button onClick={() => { unblockUser(f.id); forceUpdate(n => n + 1); playClick(); }}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-[rgba(74,222,128,0.1)] border border-[rgba(74,222,128,0.2)] text-[#4ade80] hover:bg-[rgba(74,222,128,0.18)] transition-colors">
+                      <ShieldCheck className="w-3.5 h-3.5" /> Unblock
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {/* ─── PROGRESS ──────────────────────────────────────────────── */}
         {tab === "progress" && (
           <motion.div key="progress" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="relative z-10 flex flex-col gap-5 px-4 py-4 max-w-md mx-auto w-full pb-12">
+            className="relative z-10 flex flex-col gap-4 px-4 py-3 max-w-md mx-auto w-full pb-12">
+            {/* XP Level */}
             <div className="glass rounded-2xl p-5 border border-[rgba(74,222,128,0.12)]">
-              <div className="flex items-center justify-between mb-4">
-                <div><p className="text-white font-black text-lg">{totalXP} Total XP</p><p className="text-white/35 text-xs mt-0.5">Level {xpLevel} Trader</p></div>
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center text-[#051205] font-black text-lg shadow-[0_0_20px_rgba(74,222,128,0.35)]">{xpLevel}</div>
+              <div className="flex items-center justify-between mb-3">
+                <div><p className="text-white font-black text-lg">{totalXP} Total XP</p><p className="text-white/35 text-xs mt-0.5">Level {xpLevel} · {league.rank}</p></div>
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-[#051205] font-black text-lg shadow-[0_0_20px_rgba(74,222,128,0.35)]"
+                  style={{ background: `linear-gradient(135deg, ${avatarCfg.gradientFrom}, ${avatarCfg.gradientTo})` }}>{xpLevel}</div>
               </div>
               <div className="w-full h-3 bg-white/[0.07] rounded-full overflow-hidden">
                 <motion.div initial={{ width: 0 }} animate={{ width: `${(xpProgress / XP_PER_LEVEL) * 100}%` }}
-                  transition={{ duration: 0.9, ease: "easeOut", delay: 0.1 }}
-                  className="h-full bg-gradient-to-r from-[#4ade80] to-[#22c55e] rounded-full relative">
-                  <div className="absolute right-0 top-0 h-full w-4 bg-white/30 rounded-full blur-sm" />
-                </motion.div>
+                  transition={{ duration: 0.9, ease: "easeOut" }}
+                  className="h-full bg-gradient-to-r from-[#4ade80] to-[#22c55e] rounded-full" />
               </div>
               <div className="flex justify-between text-[10px] text-white/25 mt-1.5 font-medium">
-                <span>{xpProgress} XP</span><span>{XP_PER_LEVEL - xpProgress} XP to Level {xpLevel + 1}</span>
+                <span>{xpProgress} XP</span><span>{XP_PER_LEVEL - xpProgress} to Level {xpLevel + 1}</span>
               </div>
             </div>
             {/* Beginner */}
@@ -402,7 +616,7 @@ export default function Profile({
                 <span className="text-[#4ade80] text-xs font-black">{begCompleted.size}/{BEG_TOTAL}</span>
               </div>
               <div className="w-full h-2 bg-white/[0.07] rounded-full overflow-hidden mb-3">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${(begCompleted.size / BEG_TOTAL) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut", delay: 0.15 }} className="h-full bg-gradient-to-r from-[#4ade80] to-[#22c55e] rounded-full" />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${(begCompleted.size / BEG_TOTAL) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut" }} className="h-full bg-gradient-to-r from-[#4ade80] to-[#22c55e] rounded-full" />
               </div>
               <div className="grid grid-cols-11 gap-1">
                 {Array.from({ length: BEG_TOTAL }, (_, i) => (
@@ -419,7 +633,7 @@ export default function Profile({
                 <span className="text-[#22d3ee] text-xs font-black">{proCompleted.size}/{PRO_TOTAL}</span>
               </div>
               <div className="w-full h-2 bg-white/[0.07] rounded-full overflow-hidden mb-3">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${(proCompleted.size / PRO_TOTAL) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }} className="h-full bg-gradient-to-r from-[#22d3ee] to-[#0ea5e9] rounded-full" />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${(proCompleted.size / PRO_TOTAL) * 100}%` }} transition={{ duration: 0.8, ease: "easeOut", delay: 0.1 }} className="h-full bg-gradient-to-r from-[#22d3ee] to-[#0ea5e9] rounded-full" />
               </div>
               <div className="grid grid-cols-10 gap-1">
                 {Array.from({ length: PRO_TOTAL }, (_, i) => (
@@ -430,35 +644,30 @@ export default function Profile({
               </div>
             </div>
             {/* Streak */}
-            <div className="glass rounded-2xl p-5 border border-[rgba(251,146,60,0.12)]">
-              <div className="flex items-center gap-2 mb-4"><div className="w-7 h-7 rounded-lg bg-[rgba(251,146,60,0.12)] flex items-center justify-center"><Flame className="w-3.5 h-3.5 text-orange-400" strokeWidth={2} /></div><span className="text-white font-bold text-sm">Streak Tracker</span></div>
+            <div className="glass rounded-2xl p-4 border border-[rgba(251,146,60,0.12)]">
+              <div className="flex items-center gap-2 mb-3"><div className="w-7 h-7 rounded-lg bg-[rgba(251,146,60,0.12)] flex items-center justify-center"><Flame className="w-3.5 h-3.5 text-orange-400" strokeWidth={2} /></div><span className="text-white font-bold text-sm">Streak Tracker</span></div>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: "Current Streak", value: `${streak.current} days`, color: "text-orange-400" },
-                  { label: "Longest Streak", value: `${streak.longest} days`, color: "text-amber-400"  },
-                  { label: "Days Active",    value: `${streak.totalDays}`,     color: "text-white"      },
-                  { label: "Status",         value: streak.current > 0 ? "Active" : "Inactive", color: streak.current > 0 ? "text-[#4ade80]" : "text-white/40" },
-                ].map(s => (
-                  <div key={s.label} className="flex flex-col gap-0.5">
-                    <span className="text-white/30 text-[10px] font-semibold uppercase tracking-wider">{s.label}</span>
-                    <span className={`text-base font-black ${s.color}`}>{s.value}</span>
-                  </div>
-                ))}
+                  { label: "Current", val: `${streak.current}d`,      color: "text-orange-400" },
+                  { label: "Longest", val: `${streak.longest}d`,      color: "text-amber-400"  },
+                  { label: "Days Active", val: `${streak.totalDays}`, color: "text-white"      },
+                  { label: "Status",  val: streak.current > 0 ? "Active 🔥" : "Inactive", color: streak.current > 0 ? "text-[#4ade80]" : "text-white/35" },
+                ].map(s => <div key={s.label}><span className="text-white/30 text-[10px] font-semibold uppercase tracking-wider block">{s.label}</span><span className={`font-black text-base ${s.color}`}>{s.val}</span></div>)}
               </div>
             </div>
           </motion.div>
         )}
 
-        {/* ─── Achievements Tab ─────────────────────────────────────────── */}
+        {/* ─── ACHIEVEMENTS ──────────────────────────────────────────── */}
         {tab === "achievements" && (
           <motion.div key="achievements" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="relative z-10 flex flex-col gap-4 px-4 py-4 max-w-md mx-auto w-full pb-12">
+            className="relative z-10 flex flex-col gap-4 px-4 py-3 max-w-md mx-auto w-full pb-12">
             <div className="flex items-center justify-between">
-              <div><p className="text-white font-black text-base">{unlockedCount} / {ACHIEVEMENTS.length} Unlocked</p><p className="text-white/35 text-xs mt-0.5">{unlockedCount === 0 ? "Complete your first quiz!" : unlockedCount < 5 ? "You're just warming up!" : "Great collection — keep earning!"}</p></div>
+              <div><p className="text-white font-black text-base">{unlockedCount} / {ACHIEVEMENTS.length} Unlocked</p><p className="text-white/35 text-xs mt-0.5">{unlockedCount === 0 ? "Complete your first quiz!" : unlockedCount < 5 ? "Keep going!" : "Great collection!"}</p></div>
               <div className="w-12 h-12 rounded-xl bg-[rgba(168,85,247,0.12)] border border-[rgba(168,85,247,0.25)] flex items-center justify-center"><Award className="w-6 h-6 text-purple-400" strokeWidth={1.5} /></div>
             </div>
             <div className="w-full h-2 bg-white/[0.07] rounded-full overflow-hidden">
-              <motion.div initial={{ width: 0 }} animate={{ width: `${(unlockedCount / ACHIEVEMENTS.length) * 100}%` }} transition={{ duration: 0.9, ease: "easeOut" }} className="h-full bg-gradient-to-r from-purple-500 to-purple-400 rounded-full" />
+              <motion.div initial={{ width: 0 }} animate={{ width: `${(unlockedCount / ACHIEVEMENTS.length) * 100}%` }} transition={{ duration: 0.9 }} className="h-full bg-gradient-to-r from-purple-500 to-purple-400 rounded-full" />
             </div>
             {RARITY_ORDER.map(rarity => {
               const group = sortedAch.filter(a => a.rarity === rarity);
@@ -479,175 +688,120 @@ export default function Profile({
           </motion.div>
         )}
 
-        {/* ─── Friends Tab ─────────────────────────────────────────────── */}
-        {tab === "friends" && (
-          <motion.div key="friends" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="relative z-10 flex flex-col gap-4 px-4 py-4 max-w-md mx-auto w-full pb-12">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-              <div><p className="text-white font-black text-base">Find Traders</p><p className="text-white/35 text-xs mt-0.5">{friends.length} friend{friends.length !== 1 ? "s" : ""} added</p></div>
-              <div className="w-10 h-10 rounded-xl bg-[rgba(34,211,238,0.1)] border border-[rgba(34,211,238,0.2)] flex items-center justify-center"><Users className="w-5 h-5 text-[#22d3ee]" strokeWidth={1.5} /></div>
-            </div>
+        {/* ─── SETTINGS ──────────────────────────────────────────────── */}
+        {tab === "settings" && (
+          <motion.div key="settings" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="relative z-10 flex flex-col gap-5 px-4 py-3 max-w-md mx-auto w-full pb-12">
 
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/25" strokeWidth={1.8} />
-              <input
-                type="text"
-                value={searchQ}
-                onChange={e => setSearchQ(e.target.value)}
-                placeholder="Search by name or code (TRADO-...)"
-                className="w-full bg-[rgba(34,211,238,0.04)] border border-[rgba(34,211,238,0.15)] rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/15 focus:outline-none focus:border-[rgba(34,211,238,0.4)] transition-all text-sm"
-              />
-            </div>
-
-            {/* Search results */}
-            {searchQ && (
-              <div className="flex flex-col gap-2">
-                <p className="text-white/30 text-[10px] font-semibold uppercase tracking-widest">Results</p>
-                {searchResults.length === 0
-                  ? <p className="text-white/30 text-sm text-center py-4">No traders found</p>
-                  : searchResults.map(f => (
-                    <FriendRow key={f.id} friend={f} isAdded={isFriend(f.id)} onView={() => onViewFriend(f)} onToggle={handleToggleFriend} />
-                  ))}
+            {/* Avatar Customizer */}
+            <div className="glass rounded-2xl p-5 border border-[rgba(74,222,128,0.1)]">
+              <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest mb-4">Customize Avatar</p>
+              {/* Preview */}
+              <div className="flex justify-center mb-4">
+                <Avatar cfg={avatarCfg} name={username} size={80} />
               </div>
-            )}
-
-            {/* Your Friends */}
-            {friends.length > 0 && !searchQ && (
-              <div className="flex flex-col gap-2">
-                <p className="text-white/30 text-[10px] font-semibold uppercase tracking-widest">Your Friends</p>
-                {friends.map(f => (
-                  <FriendRow key={f.id} friend={f} isAdded={true} onView={() => onViewFriend(f)} onToggle={handleToggleFriend} />
+              {/* Gradient colors */}
+              <p className="text-white/25 text-[10px] font-semibold mb-2">Color</p>
+              <div className="flex flex-wrap gap-2 mb-4">
+                {AVATAR_GRADIENTS.map(g => (
+                  <button key={g.label} onClick={() => handleAvatarChange({ gradientFrom: g.from, gradientTo: g.to })}
+                    className={`w-8 h-8 rounded-full transition-all ${avatarCfg.gradientFrom === g.from ? "ring-2 ring-white/60 ring-offset-2 ring-offset-[#040c0a] scale-110" : "hover:scale-105"}`}
+                    style={{ background: `linear-gradient(135deg, ${g.from}, ${g.to})` }}
+                    title={g.label}
+                  />
                 ))}
               </div>
-            )}
-
-            {/* Community traders suggestion */}
-            {!searchQ && (
-              <div className="flex flex-col gap-2">
-                <p className="text-white/30 text-[10px] font-semibold uppercase tracking-widest">Suggested Traders</p>
-                {COMMUNITY_TRADERS.slice(0, 5).filter(f => !isFriend(f.id)).map(f => (
-                  <FriendRow key={f.id} friend={f} isAdded={false} onView={() => onViewFriend(f)} onToggle={handleToggleFriend} />
+              {/* Emoji icons */}
+              <p className="text-white/25 text-[10px] font-semibold mb-2">Icon</p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => handleAvatarChange({ icon: "" })}
+                  className={`w-10 h-10 rounded-xl text-sm border flex items-center justify-center transition-all ${!avatarCfg.icon ? "bg-[rgba(74,222,128,0.12)] border-[rgba(74,222,128,0.4)]" : "bg-white/[0.04] border-white/[0.08] hover:border-white/20"}`}>
+                  <span className="text-white/50 text-[10px] font-bold">ABC</span>
+                </button>
+                {AVATAR_ICONS.map(icon => (
+                  <button key={icon} onClick={() => handleAvatarChange({ icon })}
+                    className={`w-10 h-10 rounded-xl text-xl border flex items-center justify-center transition-all ${avatarCfg.icon === icon ? "bg-[rgba(74,222,128,0.12)] border-[rgba(74,222,128,0.4)]" : "bg-white/[0.04] border-white/[0.08] hover:border-white/20"}`}>
+                    {icon}
+                  </button>
                 ))}
               </div>
-            )}
-          </motion.div>
-        )}
+            </div>
 
-        {/* ─── Referral Tab ────────────────────────────────────────────── */}
-        {tab === "referral" && (
-          <motion.div key="referral" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="relative z-10 flex flex-col gap-5 px-4 py-4 max-w-md mx-auto w-full pb-12">
-            {/* Discount status */}
-            <motion.div
-              className={`p-5 rounded-2xl border ${refData.discountPercent >= 100 ? "bg-gradient-to-br from-[rgba(251,191,36,0.15)] to-[rgba(251,191,36,0.05)] border-[rgba(251,191,36,0.4)] shadow-[0_0_30px_rgba(251,191,36,0.2)]" : "bg-[rgba(74,222,128,0.07)] border-[rgba(74,222,128,0.2)]"}`}
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${refData.discountPercent >= 100 ? "bg-[rgba(251,191,36,0.2)]" : "bg-[rgba(74,222,128,0.12)]"}`}>
-                  <Gift className={`w-6 h-6 ${refData.discountPercent >= 100 ? "text-[#fbbf24]" : "text-[#4ade80]"}`} strokeWidth={1.5} />
+            {/* Privacy */}
+            <div className="glass rounded-2xl p-5 border border-white/[0.06]">
+              <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest mb-4">Privacy Settings</p>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {privacyOn ? <EyeOff className="w-5 h-5 text-white/40" strokeWidth={1.5} /> : <Globe className="w-5 h-5 text-[#4ade80]" strokeWidth={1.5} />}
+                  <div>
+                    <p className="text-white font-bold text-sm">{privacyOn ? "Private Account" : "Public Account"}</p>
+                    <p className="text-white/35 text-[10px] mt-0.5">{privacyOn ? "Only friends see your profile & stats" : "Anyone can view your profile and progress"}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className={`font-black text-base ${refData.discountPercent >= 100 ? "text-[#fbbf24]" : "text-white"}`}>
-                    {getDiscountLabel(refData.discountPercent)}
-                  </p>
-                  <p className="text-white/40 text-xs mt-0.5">
-                    {refData.registeredCount} friend{refData.registeredCount !== 1 ? "s" : ""} registered using your code
-                  </p>
-                </div>
+                <button onClick={handlePrivacyToggle}
+                  className={`w-12 h-6 rounded-full transition-all relative ${privacyOn ? "bg-white/[0.1]" : "bg-[rgba(74,222,128,0.3)]"}`}>
+                  <div className={`absolute top-1 w-4 h-4 rounded-full transition-all ${privacyOn ? "left-1 bg-white/40" : "left-7 bg-[#4ade80]"}`} />
+                </button>
               </div>
-              {/* Progress to free */}
-              {refData.discountPercent < 100 && (
-                <>
-                  <div className="flex justify-between text-[10px] text-white/30 mb-1.5 font-medium">
-                    <span>{refData.registeredCount} / 5 referrals for FREE access</span>
-                    <span>{getReferralsNeededForFree(refData.registeredCount)} more to go</span>
+            </div>
+
+            {/* Notifications */}
+            <div className="glass rounded-2xl p-5 border border-white/[0.06]">
+              <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest mb-4">Notifications</p>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {notifOn ? <Bell className="w-5 h-5 text-[#4ade80]" strokeWidth={1.5} /> : <BellOff className="w-5 h-5 text-white/40" strokeWidth={1.5} />}
+                  <div>
+                    <p className="text-white font-bold text-sm">Streak Reminders</p>
+                    <p className="text-white/35 text-[10px] mt-0.5">Daily reminder to maintain your streak</p>
                   </div>
-                  <div className="w-full h-3 bg-white/[0.07] rounded-full overflow-hidden">
-                    <motion.div
-                      animate={{ width: `${(refData.registeredCount / 5) * 100}%` }}
-                      transition={{ duration: 0.8, ease: "easeOut" }}
-                      className="h-full rounded-full bg-gradient-to-r from-[#4ade80] to-[#22c55e] relative"
-                    >
-                      {refData.registeredCount > 0 && <div className="absolute right-0 top-0 h-full w-4 bg-white/30 rounded-full blur-sm" />}
-                    </motion.div>
-                  </div>
-                  <div className="flex gap-2 mt-2">
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <div key={i} className={`flex-1 h-1.5 rounded-full ${i < refData.registeredCount ? "bg-[#4ade80]" : "bg-white/[0.08]"}`} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </motion.div>
+                </div>
+                <button onClick={() => setNotifOn(v => !v)}
+                  className={`w-12 h-6 rounded-full transition-all relative ${!notifOn ? "bg-white/[0.1]" : "bg-[rgba(74,222,128,0.3)]"}`}>
+                  <div className={`absolute top-1 w-4 h-4 rounded-full transition-all ${!notifOn ? "left-1 bg-white/40" : "left-7 bg-[#4ade80]"}`} />
+                </button>
+              </div>
+            </div>
 
             {/* Referral code */}
-            <div className="flex flex-col gap-2">
-              <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest">Your Referral Code</p>
-              <div className="flex items-center gap-2 p-4 rounded-2xl bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.2)]">
-                <div className="flex-1 font-mono text-[#4ade80] text-xl font-black tracking-[0.2em]">
-                  {refData.code}
-                </div>
-                <button onClick={copyReferralCode}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[rgba(74,222,128,0.12)] border border-[rgba(74,222,128,0.3)] text-[#4ade80] text-xs font-bold hover:bg-[rgba(74,222,128,0.2)] transition-colors">
-                  {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedCode ? "Copied!" : "Copy"}
+            <div className="glass rounded-2xl p-5 border border-[rgba(74,222,128,0.1)]">
+              <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest mb-3">Referral Program</p>
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.2)] mb-3">
+                <span className="flex-1 font-mono text-[#4ade80] font-black tracking-[0.18em] text-sm">{refData.code}</span>
+                <button onClick={copyRefCode} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[rgba(74,222,128,0.12)] border border-[rgba(74,222,128,0.3)] text-[#4ade80] text-xs font-bold hover:bg-[rgba(74,222,128,0.2)] transition-colors">
+                  {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copiedCode ? "Copied!" : "Copy"}
                 </button>
               </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-white/40">{refData.registeredCount} referrals registered</span>
+                <span className="font-bold" style={{ color: refData.discountPercent >= 100 ? "#fbbf24" : "#4ade80" }}>
+                  {getDiscountLabel(refData.discountPercent)}
+                </span>
+              </div>
+              {refData.discountPercent < 100 && (
+                <div className="mt-2 w-full h-1.5 bg-white/[0.07] rounded-full overflow-hidden">
+                  <div className="h-full bg-[#4ade80] rounded-full" style={{ width: `${(refData.registeredCount / 5) * 100}%` }} />
+                </div>
+              )}
+              {refData.registeredCount < 5 && (
+                <button onClick={() => { if (simulating) return; setSimulating(true); setTimeout(() => { const u = recordReferralRegistration(); setRefData(u); setSimulating(false); playUnlock(); }, 1200); }}
+                  disabled={simulating}
+                  className="mt-3 w-full py-2 rounded-xl bg-[rgba(168,85,247,0.07)] border border-[rgba(168,85,247,0.2)] text-purple-400 text-xs font-bold hover:bg-[rgba(168,85,247,0.12)] transition-colors disabled:opacity-50">
+                  {simulating ? "Simulating..." : "Simulate Friend Registration (Demo)"}
+                </button>
+              )}
             </div>
 
-            {/* Share buttons */}
-            <div className="flex flex-col gap-2.5">
-              <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest">Share Your Code</p>
-              <a
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Join me on Tradolingo — the best gamified forex learning platform! Use my code ${refData.code} to get 10% off Advanced Mode 🎯 #Tradolingo #ForexTrading`)}`}
-                target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#1da1f2]/10 border border-[#1da1f2]/25 text-[#1da1f2] font-bold text-sm hover:bg-[#1da1f2]/15 transition-colors">
-                <Twitter className="w-4 h-4" strokeWidth={1.5} /> Share on Twitter / X
-                <ExternalLink className="w-3.5 h-3.5 ml-auto opacity-50" strokeWidth={1.5} />
-              </a>
-              <button onClick={copyReferralLink}
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[rgba(74,222,128,0.07)] border border-[rgba(74,222,128,0.2)] text-[#4ade80] font-bold text-sm hover:bg-[rgba(74,222,128,0.12)] transition-colors">
-                {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copiedLink ? "Link Copied!" : "Copy Referral Link"}
+            {/* Danger zone */}
+            <div className="glass rounded-2xl p-5 border border-[rgba(248,113,113,0.15)]">
+              <p className="text-[#f87171]/60 text-[10px] font-semibold uppercase tracking-widest mb-4">Account</p>
+              <button onClick={() => setShowLogout(true)}
+                className="w-full flex items-center gap-3 p-3 rounded-xl bg-[rgba(248,113,113,0.07)] border border-[rgba(248,113,113,0.2)] text-[#f87171] font-bold text-sm hover:bg-[rgba(248,113,113,0.12)] transition-colors">
+                <LogOut className="w-4 h-4" strokeWidth={2} />
+                Log Out
+                <span className="text-white/20 text-xs font-normal ml-auto">Progress stays saved</span>
               </button>
             </div>
-
-            {/* How it works */}
-            <div className="glass rounded-2xl p-5 border border-white/[0.06]">
-              <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest mb-4">How It Works</p>
-              <div className="flex flex-col gap-3">
-                {[
-                  { step: "1", text: "Share your code with a friend",                   color: "text-[#4ade80]", bg: "bg-[rgba(74,222,128,0.1)] border-[rgba(74,222,128,0.25)]" },
-                  { step: "2", text: "They register using your code",                   color: "text-[#22d3ee]", bg: "bg-[rgba(34,211,238,0.1)] border-[rgba(34,211,238,0.25)]" },
-                  { step: "3", text: "Both of you get 10% off Advanced Mode",           color: "text-amber-400", bg: "bg-[rgba(251,191,36,0.1)] border-[rgba(251,191,36,0.25)]" },
-                  { step: "★", text: "Refer 5 friends = 100% FREE Advanced Mode forever",color: "text-purple-400",bg: "bg-[rgba(168,85,247,0.1)] border-[rgba(168,85,247,0.25)]" },
-                ].map(s => (
-                  <div key={s.step} className="flex items-center gap-3">
-                    <div className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-black shrink-0 ${s.bg} ${s.color}`}>{s.step}</div>
-                    <p className="text-white/55 text-xs leading-snug">{s.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Demo simulation */}
-            {refData.registeredCount < 5 && (
-              <div className="flex flex-col gap-2">
-                <p className="text-white/20 text-[10px] font-semibold uppercase tracking-widest text-center">Demo Only</p>
-                <button
-                  onClick={simulateReferral}
-                  disabled={simulating}
-                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[rgba(168,85,247,0.07)] border border-[rgba(168,85,247,0.2)] text-purple-400 font-bold text-sm hover:bg-[rgba(168,85,247,0.12)] transition-colors disabled:opacity-50"
-                >
-                  {simulating ? (
-                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
-                  ) : <Users className="w-4 h-4" />}
-                  Simulate Friend Registration (+10% discount)
-                </button>
-                <p className="text-white/15 text-[10px] text-center">In production, discounts are validated server-side on actual registration</p>
-              </div>
-            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -657,6 +811,15 @@ export default function Profile({
         {showShare && (
           <ShareModal onClose={() => setShowShare(false)} username={username}
             begCompleted={begCompleted.size} proCompleted={proCompleted.size} streak={streak.current} />
+        )}
+        {showLogout && (
+          <ConfirmDialog
+            title="Log Out?"
+            desc="Your progress, XP, and achievements are all saved locally. You can sign back in any time."
+            confirmLabel="Log Out"
+            onConfirm={() => { setShowLogout(false); onLogout(); }}
+            onCancel={() => setShowLogout(false)}
+          />
         )}
       </AnimatePresence>
     </div>

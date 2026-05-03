@@ -3,10 +3,12 @@ import { motion } from "framer-motion";
 import {
   BookOpen, BarChart2, Lock, Layers, Zap, Mic, TrendingUp, Building2,
   Target, Brain, FlaskConical, Grid2X2, Building, Settings2, Newspaper,
-  ChevronRight, ClipboardCheck, Flame, User, Swords, DollarSign
+  ChevronRight, ClipboardCheck, Flame, User, Swords, DollarSign, LogOut
 } from "lucide-react";
 import { Button, Fireflies, PingDot, TradolingoLogo } from "../components/shared";
 import { getStreak } from "../utils/streak";
+import { getAvatarConfig, getLeague } from "../utils/social";
+import { getInitials } from "../utils/friends";
 import type { StreakData } from "../utils/streak";
 
 const MODES = [
@@ -87,15 +89,23 @@ export default function LevelSelect({
   onProfile,
   onChallenges,
   onBattle,
+  onLogout,
 }: {
-  onSelect:    (mode: "beginner" | "pro" | "advanced" | "chart" | "news") => void;
-  onProfile:   () => void;
+  onSelect:     (mode: "beginner" | "pro" | "advanced" | "chart" | "news") => void;
+  onProfile:    () => void;
   onChallenges: () => void;
-  onBattle:    () => void;
+  onBattle:     () => void;
+  onLogout:     () => void;
 }) {
-  const [streak, setStreak] = useState<StreakData>({ current: 0, longest: 0, lastDate: "", totalDays: 0 });
+  const [streak,  setStreak]  = useState<StreakData>({ current: 0, longest: 0, lastDate: "", totalDays: 0 });
+  const [avatarCfg] = useState(() => getAvatarConfig());
+  const username = localStorage.getItem("tradolingo_username") ?? "Trader";
+  const xp = parseInt(localStorage.getItem("tradolingo_total_xp") ?? "0", 10);
+  const league = getLeague(xp);
 
   useEffect(() => { setStreak(getStreak()); }, []);
+
+  const userInitials = username.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2) || "T";
 
   return (
     <div className="min-h-screen flex flex-col px-5 py-8 relative overflow-hidden bg-[#040c0a]">
@@ -111,13 +121,13 @@ export default function LevelSelect({
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="mb-10">
-          {/* Top row */}
           <div className="flex items-center justify-between mb-5">
             <div className="inline-flex items-center gap-2 glass-dark border border-[rgba(74,222,128,0.12)] px-3 py-1.5 rounded-full">
               <TradolingoLogo size={20} />
               <span className="text-white/50 text-xs font-medium">Tradolingo</span>
             </div>
             <div className="flex items-center gap-2">
+              {/* Streak */}
               {streak.current > 0 ? (
                 <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.2 }}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[rgba(251,146,60,0.12)] border border-[rgba(251,146,60,0.28)]">
@@ -131,16 +141,39 @@ export default function LevelSelect({
                   <span className="text-white/25 text-xs font-medium">No streak yet</span>
                 </div>
               )}
+              {/* Profile */}
               <button onClick={onProfile}
-                className="w-9 h-9 rounded-full bg-[rgba(74,222,128,0.10)] border border-[rgba(74,222,128,0.2)] flex items-center justify-center text-[#4ade80] hover:bg-[rgba(74,222,128,0.18)] hover:border-[rgba(74,222,128,0.38)] transition-all active:scale-95">
-                <User className="w-4 h-4" strokeWidth={1.8} />
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[10px] font-black transition-all hover:scale-105 active:scale-95 shadow-lg"
+                style={{
+                  background: `linear-gradient(135deg, ${avatarCfg.gradientFrom}, ${avatarCfg.gradientTo})`,
+                  boxShadow: `0 0 16px ${avatarCfg.gradientFrom}30`,
+                }}>
+                {avatarCfg.icon ? (
+                  <span className="text-base">{avatarCfg.icon}</span>
+                ) : (
+                  <span style={{ color: "rgba(0,0,0,0.6)" }}>{userInitials}</span>
+                )}
+              </button>
+              {/* Logout */}
+              <button onClick={onLogout}
+                className="w-9 h-9 rounded-full bg-[rgba(248,113,113,0.08)] border border-[rgba(248,113,113,0.18)] flex items-center justify-center text-[#f87171]/50 hover:text-[#f87171] hover:bg-[rgba(248,113,113,0.14)] hover:border-[rgba(248,113,113,0.35)] transition-all active:scale-95"
+                title="Log Out">
+                <LogOut className="w-4 h-4" strokeWidth={1.8} />
               </button>
             </div>
           </div>
-          {/* Title */}
+          {/* Title + league */}
           <div className="text-center">
-            <h1 className="text-3xl sm:text-4xl font-black text-white mb-2">Choose Your Training Mode</h1>
-            <p className="text-white/35 text-sm font-normal">Every mode teaches real trading knowledge used by institutional traders</p>
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <h1 className="text-3xl sm:text-4xl font-black text-white">Choose Your Training Mode</h1>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <p className="text-white/35 text-sm font-normal">Institutional-quality forex education</p>
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black"
+                style={{ backgroundColor: league.color + "15", border: `1px solid ${league.color}35`, color: league.color }}>
+                {league.emoji} {league.name}
+              </div>
+            </div>
           </div>
         </motion.div>
 
@@ -190,19 +223,13 @@ export default function LevelSelect({
           ))}
         </div>
 
-        {/* Bottom row — 4 cards */}
+        {/* Bottom row */}
         <div className="grid sm:grid-cols-2 gap-4">
-
-          {/* Practice Here */}
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
             className="relative flex items-center gap-4 glass-dark border border-[rgba(251,191,36,0.18)] hover:border-[rgba(251,191,36,0.42)] rounded-2xl px-5 py-4 hover:shadow-[0_0_30px_rgba(251,191,36,0.12)] transition-all cursor-pointer hover:-translate-y-0.5 group"
             onClick={() => onSelect("chart")}>
-            <div className="absolute -top-3 left-4 z-10">
-              <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#f59e0b] text-[#0a0500] shadow-lg"><PingDot color="#0a0500" />Sim</span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[rgba(251,191,36,0.10)] flex items-center justify-center shrink-0 mt-1">
-              <BarChart2 className="w-5 h-5 text-[#fbbf24]" strokeWidth={1.5} />
-            </div>
+            <div className="absolute -top-3 left-4 z-10"><span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#f59e0b] text-[#0a0500] shadow-lg"><PingDot color="#0a0500" />Sim</span></div>
+            <div className="w-10 h-10 rounded-xl bg-[rgba(251,191,36,0.10)] flex items-center justify-center shrink-0 mt-1"><BarChart2 className="w-5 h-5 text-[#fbbf24]" strokeWidth={1.5} /></div>
             <div className="flex-1">
               <h3 className="font-bold text-white text-sm mb-0.5">Practice Here</h3>
               <p className="text-white/35 text-xs leading-snug">Live simulation · XAU/USD, EUR/USD, BTC/USD</p>
@@ -211,16 +238,11 @@ export default function LevelSelect({
             <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors shrink-0" strokeWidth={2} />
           </motion.div>
 
-          {/* Market News */}
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}
             className="relative flex items-center gap-4 glass-dark border border-[rgba(74,222,128,0.14)] hover:border-[rgba(74,222,128,0.38)] rounded-2xl px-5 py-4 hover:shadow-[0_0_30px_rgba(74,222,128,0.10)] transition-all cursor-pointer hover:-translate-y-0.5 group"
             onClick={() => onSelect("news")}>
-            <div className="absolute -top-3 left-4 z-10">
-              <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#4ade80] text-[#051205] shadow-lg"><PingDot color="#051205" />Live</span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[rgba(74,222,128,0.08)] flex items-center justify-center shrink-0 mt-1">
-              <Newspaper className="w-5 h-5 text-[#4ade80]" strokeWidth={1.5} />
-            </div>
+            <div className="absolute -top-3 left-4 z-10"><span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#4ade80] text-[#051205] shadow-lg"><PingDot color="#051205" />Live</span></div>
+            <div className="w-10 h-10 rounded-xl bg-[rgba(74,222,128,0.08)] flex items-center justify-center shrink-0 mt-1"><Newspaper className="w-5 h-5 text-[#4ade80]" strokeWidth={1.5} /></div>
             <div className="flex-1">
               <h3 className="font-bold text-white text-sm mb-0.5">Market News</h3>
               <p className="text-white/35 text-xs leading-snug">Live forex & geopolitical headlines</p>
@@ -229,16 +251,11 @@ export default function LevelSelect({
             <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors shrink-0" strokeWidth={2} />
           </motion.div>
 
-          {/* Battle Arena */}
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
             className="relative flex items-center gap-4 glass-dark border border-[rgba(167,139,250,0.18)] hover:border-[rgba(167,139,250,0.42)] rounded-2xl px-5 py-4 hover:shadow-[0_0_30px_rgba(167,139,250,0.12)] transition-all cursor-pointer hover:-translate-y-0.5 group"
             onClick={onChallenges}>
-            <div className="absolute -top-3 left-4 z-10">
-              <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#a78bfa] text-[#1a0a3d] shadow-lg"><PingDot color="#1a0a3d" />PvP</span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[rgba(167,139,250,0.10)] flex items-center justify-center shrink-0 mt-1">
-              <Swords className="w-5 h-5 text-[#a78bfa]" strokeWidth={1.5} />
-            </div>
+            <div className="absolute -top-3 left-4 z-10"><span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#a78bfa] text-[#1a0a3d] shadow-lg"><PingDot color="#1a0a3d" />PvP</span></div>
+            <div className="w-10 h-10 rounded-xl bg-[rgba(167,139,250,0.10)] flex items-center justify-center shrink-0 mt-1"><Swords className="w-5 h-5 text-[#a78bfa]" strokeWidth={1.5} /></div>
             <div className="flex-1">
               <h3 className="font-bold text-white text-sm mb-0.5">Battle Arena</h3>
               <p className="text-white/35 text-xs leading-snug">5 challenge modes · Quiz, chart, blitz & more</p>
@@ -247,16 +264,11 @@ export default function LevelSelect({
             <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors shrink-0" strokeWidth={2} />
           </motion.div>
 
-          {/* Trading Battle */}
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }}
             className="relative flex items-center gap-4 glass-dark border border-[rgba(248,113,113,0.18)] hover:border-[rgba(248,113,113,0.42)] rounded-2xl px-5 py-4 hover:shadow-[0_0_30px_rgba(248,113,113,0.12)] transition-all cursor-pointer hover:-translate-y-0.5 group"
             onClick={onBattle}>
-            <div className="absolute -top-3 left-4 z-10">
-              <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#f87171] text-white shadow-lg"><PingDot color="white" />Hot</span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[rgba(248,113,113,0.10)] flex items-center justify-center shrink-0 mt-1">
-              <DollarSign className="w-5 h-5 text-[#f87171]" strokeWidth={1.5} />
-            </div>
+            <div className="absolute -top-3 left-4 z-10"><span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#f87171] text-white shadow-lg"><PingDot color="white" />Hot</span></div>
+            <div className="w-10 h-10 rounded-xl bg-[rgba(248,113,113,0.10)] flex items-center justify-center shrink-0 mt-1"><DollarSign className="w-5 h-5 text-[#f87171]" strokeWidth={1.5} /></div>
             <div className="flex-1">
               <h3 className="font-bold text-white text-sm mb-0.5">Trading Battle</h3>
               <p className="text-white/35 text-xs leading-snug">Who makes more profit % in the time limit?</p>
@@ -264,7 +276,6 @@ export default function LevelSelect({
             </div>
             <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/50 transition-colors shrink-0" strokeWidth={2} />
           </motion.div>
-
         </div>
       </div>
     </div>
