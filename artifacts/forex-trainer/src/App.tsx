@@ -10,25 +10,32 @@ import Advanced from "./pages/Advanced";
 import ChartPage from "./pages/Chart";
 import NewsScreen from "./pages/NewsScreen";
 import Profile from "./pages/Profile";
+import Challenges from "./pages/Challenges";
+import TradingBattle from "./pages/TradingBattle";
+import FriendDashboard from "./pages/FriendDashboard";
 import AmbienceToggle from "./components/AmbienceToggle";
 import type { UserProfile } from "./lib/api";
+import type { FriendProfile } from "./utils/friends";
 
-type Screen = "landing" | "diagnostic" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart" | "news" | "profile";
+type Screen =
+  | "landing" | "diagnostic" | "login" | "level-select"
+  | "beginner" | "pro" | "advanced" | "chart" | "news"
+  | "profile" | "challenges" | "trading-battle" | "friend-dashboard";
 
 const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3 } };
 
 export default function App() {
-  useEffect(() => {
-    document.documentElement.classList.add("dark");
-  }, []);
+  useEffect(() => { document.documentElement.classList.add("dark"); }, []);
 
-  const [screen, setScreen] = useState<Screen>("landing");
-  const [user,   setUser]   = useState<UserProfile | null>(null);
+  const [screen,         setScreen]         = useState<Screen>("landing");
+  const [user,           setUser]           = useState<UserProfile | null>(null);
+  const [viewingFriend,  setViewingFriend]  = useState<FriendProfile | null>(null);
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
       <AmbienceToggle />
       <AnimatePresence mode="wait">
+
         {screen === "landing" && (
           <motion.div key="landing" {...fade}>
             <Landing onStart={() => setScreen("diagnostic")} />
@@ -52,17 +59,15 @@ export default function App() {
             <LevelSelect
               onSelect={(mode) => setScreen(mode)}
               onProfile={() => setScreen("profile")}
+              onChallenges={() => setScreen("challenges")}
+              onBattle={() => setScreen("trading-battle")}
             />
           </motion.div>
         )}
 
         {screen === "beginner" && (
           <motion.div key="beginner" {...fade}>
-            <Beginner
-              onBack={() => setScreen("level-select")}
-              userId={user?.id}
-              initialXP={user?.xp ?? 0}
-            />
+            <Beginner onBack={() => setScreen("level-select")} userId={user?.id} initialXP={user?.xp ?? 0} />
           </motion.div>
         )}
 
@@ -80,10 +85,7 @@ export default function App() {
 
         {screen === "chart" && (
           <motion.div key="chart" {...fade}>
-            <ChartPage
-              onBack={() => setScreen("level-select")}
-              userId={user?.id}
-            />
+            <ChartPage onBack={() => setScreen("level-select")} userId={user?.id} />
           </motion.div>
         )}
 
@@ -95,9 +97,36 @@ export default function App() {
 
         {screen === "profile" && (
           <motion.div key="profile" {...fade}>
-            <Profile onBack={() => setScreen("level-select")} />
+            <Profile
+              onBack={() => setScreen("level-select")}
+              onViewFriend={(f) => { setViewingFriend(f); setScreen("friend-dashboard"); }}
+            />
           </motion.div>
         )}
+
+        {screen === "challenges" && (
+          <motion.div key="challenges" {...fade}>
+            <Challenges onBack={() => setScreen("level-select")} />
+          </motion.div>
+        )}
+
+        {screen === "trading-battle" && (
+          <motion.div key="trading-battle" {...fade}>
+            <TradingBattle onBack={() => setScreen("level-select")} />
+          </motion.div>
+        )}
+
+        {screen === "friend-dashboard" && viewingFriend && (
+          <motion.div key="friend-dashboard" {...fade}>
+            <FriendDashboard
+              friend={viewingFriend}
+              onBack={() => setScreen("profile")}
+              onChallenge={(f) => { setViewingFriend(f); setScreen("challenges"); }}
+              onBattle={(f) => { setViewingFriend(f); setScreen("trading-battle"); }}
+            />
+          </motion.div>
+        )}
+
       </AnimatePresence>
     </div>
   );
