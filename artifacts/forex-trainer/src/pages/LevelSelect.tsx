@@ -1,11 +1,13 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   BookOpen, BarChart2, Lock, Layers, Zap, Mic, TrendingUp, Building2,
   Target, Brain, FlaskConical, Grid2X2, Building, Settings2, Newspaper,
-  ChevronRight, ClipboardCheck
+  ChevronRight, ClipboardCheck, Flame, User
 } from "lucide-react";
 import { Button, Fireflies, PingDot, TradolingoLogo } from "../components/shared";
+import { getStreak } from "../utils/streak";
+import type { StreakData } from "../utils/streak";
 
 const MODES = [
   {
@@ -16,18 +18,18 @@ const MODES = [
     tagBg: "bg-gradient-to-r from-[#4ade80] to-[#22c55e] text-[#051205]",
     desc: "Structured lessons + quizzes covering every trading foundation. Earn XP, unlock levels, and build real knowledge.",
     features: [
-      { Icon: Layers,          text: "11 deep foundation levels" },
-      { Icon: ClipboardCheck,  text: "88+ knowledge questions"   },
-      { Icon: Zap,             text: "XP & streak system"        },
-      { Icon: Mic,             text: "Institutional coach quotes" },
+      { Icon: Layers,         text: "11 deep foundation levels" },
+      { Icon: ClipboardCheck, text: "88+ knowledge questions"   },
+      { Icon: Zap,            text: "XP, hearts & streak system" },
+      { Icon: Mic,            text: "Institutional coach quotes" },
     ],
-    border: "border-[rgba(74,222,128,0.22)]",
-    glow: "hover:shadow-[0_0_40px_rgba(74,222,128,0.18)]",
+    border:      "border-[rgba(74,222,128,0.22)]",
+    glow:        "hover:shadow-[0_0_40px_rgba(74,222,128,0.18)]",
     hoverBorder: "hover:border-[rgba(74,222,128,0.50)]",
-    bg: "from-[rgba(74,222,128,0.05)] to-transparent",
+    bg:          "from-[rgba(74,222,128,0.05)] to-transparent",
     accentColor: "#4ade80",
-    iconColor: "text-[#4ade80]",
-    iconBg: "bg-[rgba(74,222,128,0.10)]",
+    iconColor:   "text-[#4ade80]",
+    iconBg:      "bg-[rgba(74,222,128,0.10)]",
     buttonVariant: "success" as const,
     pulse: false,
   },
@@ -39,18 +41,18 @@ const MODES = [
     tagBg: "bg-gradient-to-r from-[#22d3ee] to-[#0ea5e9] text-[#030f18]",
     desc: "Real chart scenarios with institutional curriculum. Read market stories, set SL/TP, trade, then quiz. 10 structured levels.",
     features: [
-      { Icon: TrendingUp,  text: "Chart + story-based learning" },
-      { Icon: Building2,   text: "10 institutional levels"      },
-      { Icon: Target,      text: "Trade execution simulation"   },
-      { Icon: Brain,       text: "Smart Money Concepts"         },
+      { Icon: TrendingUp, text: "Chart + story-based learning" },
+      { Icon: Building2,  text: "10 institutional levels"      },
+      { Icon: Target,     text: "Trade execution simulation"   },
+      { Icon: Brain,      text: "Smart Money Concepts"         },
     ],
-    border: "border-[rgba(34,211,238,0.22)]",
-    glow: "hover:shadow-[0_0_40px_rgba(34,211,238,0.18)]",
+    border:      "border-[rgba(34,211,238,0.22)]",
+    glow:        "hover:shadow-[0_0_40px_rgba(34,211,238,0.18)]",
     hoverBorder: "hover:border-[rgba(34,211,238,0.50)]",
-    bg: "from-[rgba(34,211,238,0.05)] to-transparent",
+    bg:          "from-[rgba(34,211,238,0.05)] to-transparent",
     accentColor: "#22d3ee",
-    iconColor: "text-[#22d3ee]",
-    iconBg: "bg-[rgba(34,211,238,0.10)]",
+    iconColor:   "text-[#22d3ee]",
+    iconBg:      "bg-[rgba(34,211,238,0.10)]",
     buttonVariant: "cyan" as const,
     pulse: true,
   },
@@ -67,13 +69,13 @@ const MODES = [
       { Icon: Building,     text: "Prop firm strategies"       },
       { Icon: Settings2,    text: "Full trading system design" },
     ],
-    border: "border-[rgba(255,255,255,0.06)]",
-    glow: "",
+    border:      "border-[rgba(255,255,255,0.06)]",
+    glow:        "",
     hoverBorder: "hover:border-[rgba(255,255,255,0.10)]",
-    bg: "from-[rgba(255,255,255,0.03)] to-transparent",
+    bg:          "from-[rgba(255,255,255,0.03)] to-transparent",
     accentColor: "#6b7280",
-    iconColor: "text-white/25",
-    iconBg: "bg-white/[0.05]",
+    iconColor:   "text-white/25",
+    iconBg:      "bg-white/[0.05]",
     buttonVariant: "ghost" as const,
     locked: true,
     pulse: false,
@@ -82,9 +84,17 @@ const MODES = [
 
 export default function LevelSelect({
   onSelect,
+  onProfile,
 }: {
-  onSelect: (mode: "beginner" | "pro" | "advanced" | "chart" | "news") => void;
+  onSelect:  (mode: "beginner" | "pro" | "advanced" | "chart" | "news") => void;
+  onProfile: () => void;
 }) {
+  const [streak, setStreak] = useState<StreakData>({ current: 0, longest: 0, lastDate: "", totalDays: 0 });
+
+  useEffect(() => {
+    setStreak(getStreak());
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col px-5 py-8 relative overflow-hidden bg-[#040c0a]">
       <Fireflies count={45} />
@@ -101,14 +111,50 @@ export default function LevelSelect({
         <motion.div
           initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-10"
+          className="mb-10"
         >
-          <div className="inline-flex items-center gap-2 glass-dark border border-[rgba(74,222,128,0.12)] px-3 py-1.5 rounded-full mb-4">
-            <TradolingoLogo size={20} />
-            <span className="text-white/50 text-xs font-medium">Tradolingo</span>
+          {/* Top row: logo + streak + profile */}
+          <div className="flex items-center justify-between mb-5">
+            <div className="inline-flex items-center gap-2 glass-dark border border-[rgba(74,222,128,0.12)] px-3 py-1.5 rounded-full">
+              <TradolingoLogo size={20} />
+              <span className="text-white/50 text-xs font-medium">Tradolingo</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Streak pill */}
+              {streak.current > 0 ? (
+                <motion.div
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[rgba(251,146,60,0.12)] border border-[rgba(251,146,60,0.28)] cursor-default"
+                >
+                  <Flame className="w-3.5 h-3.5 text-orange-400" strokeWidth={2} />
+                  <span className="text-orange-400 text-xs font-black">{streak.current}</span>
+                  <span className="text-orange-400/50 text-[10px] font-medium">day streak</span>
+                </motion.div>
+              ) : (
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] cursor-default">
+                  <Flame className="w-3.5 h-3.5 text-white/20" strokeWidth={2} />
+                  <span className="text-white/25 text-xs font-medium">No streak yet</span>
+                </div>
+              )}
+
+              {/* Profile button */}
+              <button
+                onClick={onProfile}
+                className="w-9 h-9 rounded-full bg-[rgba(74,222,128,0.10)] border border-[rgba(74,222,128,0.2)] flex items-center justify-center text-[#4ade80] hover:bg-[rgba(74,222,128,0.18)] hover:border-[rgba(74,222,128,0.38)] transition-all active:scale-95"
+              >
+                <User className="w-4 h-4" strokeWidth={1.8} />
+              </button>
+            </div>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white mb-2">Choose Your Training Mode</h1>
-          <p className="text-white/35 text-sm font-normal">Every mode teaches real trading knowledge used by institutional traders</p>
+
+          {/* Title */}
+          <div className="text-center">
+            <h1 className="text-3xl sm:text-4xl font-black text-white mb-2">Choose Your Training Mode</h1>
+            <p className="text-white/35 text-sm font-normal">Every mode teaches real trading knowledge used by institutional traders</p>
+          </div>
         </motion.div>
 
         {/* Mode cards */}
@@ -133,7 +179,6 @@ export default function LevelSelect({
                 </span>
               </div>
 
-              {/* Icon + title */}
               <div className="flex items-center gap-3 mb-4 mt-2">
                 <div className={`w-11 h-11 rounded-xl ${mode.iconBg} flex items-center justify-center shrink-0`}>
                   <mode.Icon className={`w-5 h-5 ${mode.iconColor}`} strokeWidth={1.5} />

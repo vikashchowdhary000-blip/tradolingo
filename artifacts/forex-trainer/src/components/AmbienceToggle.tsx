@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { startAmbience, stopAmbience, isAmbiencePlaying } from "../utils/sounds";
+import { startAmbience, stopAmbience, isAmbiencePlaying, playToggle } from "../utils/sounds";
 
 export default function AmbienceToggle() {
   const [playing, setPlaying] = useState(false);
@@ -8,9 +8,11 @@ export default function AmbienceToggle() {
 
   const toggle = () => {
     if (playing) {
+      playToggle(false);
       stopAmbience();
       setPlaying(false);
     } else {
+      playToggle(true);
       startAmbience();
       setPlaying(true);
       setShowToast(true);

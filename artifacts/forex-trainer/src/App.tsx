@@ -9,10 +9,11 @@ import Pro from "./pages/Pro";
 import Advanced from "./pages/Advanced";
 import ChartPage from "./pages/Chart";
 import NewsScreen from "./pages/NewsScreen";
+import Profile from "./pages/Profile";
 import AmbienceToggle from "./components/AmbienceToggle";
 import type { UserProfile } from "./lib/api";
 
-type Screen = "landing" | "diagnostic" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart" | "news";
+type Screen = "landing" | "diagnostic" | "login" | "level-select" | "beginner" | "pro" | "advanced" | "chart" | "news" | "profile";
 
 const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3 } };
 
@@ -22,7 +23,7 @@ export default function App() {
   }, []);
 
   const [screen, setScreen] = useState<Screen>("landing");
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [user,   setUser]   = useState<UserProfile | null>(null);
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
@@ -48,7 +49,10 @@ export default function App() {
 
         {screen === "level-select" && (
           <motion.div key="level-select" {...fade}>
-            <LevelSelect onSelect={(mode) => setScreen(mode)} />
+            <LevelSelect
+              onSelect={(mode) => setScreen(mode)}
+              onProfile={() => setScreen("profile")}
+            />
           </motion.div>
         )}
 
@@ -86,6 +90,12 @@ export default function App() {
         {screen === "news" && (
           <motion.div key="news" {...fade}>
             <NewsScreen onBack={() => setScreen("level-select")} />
+          </motion.div>
+        )}
+
+        {screen === "profile" && (
+          <motion.div key="profile" {...fade}>
+            <Profile onBack={() => setScreen("level-select")} />
           </motion.div>
         )}
       </AnimatePresence>

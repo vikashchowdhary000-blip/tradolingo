@@ -2,20 +2,37 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2, Lock, Flame, Zap, Award, BookOpen, Mic, Unlock,
-  Star, AlertCircle, Trophy
+  Star, AlertCircle, Trophy, Heart as HeartIcon
 } from "lucide-react";
 import { Heart, CandleChart, ProgressBar, FeedbackBox, XPBar, Button, Fireflies } from "../components/shared";
 import { LEVELS } from "../data/questions";
 import { LESSONS } from "../data/lessons";
 import LessonPage from "./LessonPage";
-import { playCorrect, playWrong, playLevelComplete, playClick, playXPGain, playStreak, playUnlock } from "../utils/sounds";
+import {
+  playCorrect, playWrong, playLevelComplete, playClick,
+  playXPGain, playStreak, playUnlock, playHeartLost
+} from "../utils/sounds";
 import { submitAnswer } from "../lib/api";
+import { recordActivity } from "../utils/streak";
+import { incrementStats, checkAndUnlock, getStats } from "../utils/achievements";
+import { getStreak } from "../utils/streak";
 
-const MAX_HEARTS          = 3;
+const MAX_HEARTS          = 5;
 const QUESTIONS_PER_LEVEL = 8;
 const XP_PER_CORRECT      = 10;
 const XP_PER_LEVEL        = 100;
-const STORAGE_KEY         = "tradetrainer_completed_levels";
+const STORAGE_KEY         = "tradolingo_completed_levels";
+
+// Migrate old key if needed
+(function migrateStorage() {
+  try {
+    const OLD_KEY = "tradetrainer_completed_levels";
+    const old = localStorage.getItem(OLD_KEY);
+    if (old && !localStorage.getItem(STORAGE_KEY)) {
+      localStorage.setItem(STORAGE_KEY, old);
+    }
+  } catch (_) {}
+})();
 
 type FeedbackState = { chosen: number; correct: boolean } | null;
 type SubScreen = "level-list" | "lesson" | "quiz" | "level-complete" | "game-over";
@@ -34,6 +51,15 @@ function saveCompleted(s: Set<number>) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(s)));
 }
 
+const ENCOURAGEMENTS_CORRECT = [
+  "Excellent!", "Great work!", "You're on fire!", "Nailed it!",
+  "That's right!", "Smart thinking!", "Keep going!", "Brilliant!",
+];
+const ENCOURAGEMENTS_WRONG = [
+  "Not quite — learn and push on!", "Keep going, you've got this!",
+  "That's how we learn!", "Review and try again!", "Every mistake is a lesson!",
+];
+
 // ─── Level List (Path Map) ────────────────────────────────────────────────────
 
 function LevelList({
@@ -45,6 +71,8 @@ function LevelList({
   xpLevel:   number;
   completed: Set<number>;
 }) {
+  const streak = getStreak();
+
   const nodePositions = [
     { id: 0,  x: "50%", y: 60   },
     { id: 1,  x: "20%", y: 160  },
@@ -82,19 +110,45 @@ function LevelList({
           <div className="flex-1">
             <XPBar xp={xp % XP_PER_LEVEL} maxXp={XP_PER_LEVEL} level={xpLevel} />
           </div>
-          <div className="text-right shrink-0">
-            <div className="text-[#4ade80] font-bold text-sm flex items-center gap-1 justify-end">
-              <Zap className="w-3.5 h-3.5" strokeWidth={2} />{totalXPEarned} XP
+          <div className="flex items-center gap-2 shrink-0">
+            {streak.current > 0 && (
+              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[rgba(251,146,60,0.12)] border border-[rgba(251,146,60,0.25)]">
+                <Flame className="w-3.5 h-3.5 text-orange-400" strokeWidth={2} />
+                <span className="text-orange-400 font-black text-xs">{streak.current}</span>
+              </div>
+            )}
+            <div className="text-right">
+              <div className="text-[#4ade80] font-bold text-sm flex items-center gap-1 justify-end">
+                <Zap className="w-3.5 h-3.5" strokeWidth={2} />{totalXPEarned} XP
+              </div>
+              <div className="text-white/30 text-[10px] mt-0.5">{completed.size}/{LEVELS.length} done</div>
             </div>
-            <div className="text-white/30 text-[10px] mt-0.5">{completed.size}/{LEVELS.length} levels</div>
           </div>
         </div>
 
         {/* Title */}
         <div className="text-center py-3">
           <h2 className="text-2xl font-black text-white text-glow-accent">Beginner Path</h2>
-          <p className="text-white/40 text-sm mt-1">Build your trading foundation — step by step</p>
+          <p className="text-white/40 text-sm mt-1">Build your trading foundation — one level at a time</p>
         </div>
+
+        {/* Streak motivator */}
+        {streak.current >= 2 && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(251,146,60,0.08)] border border-[rgba(251,146,60,0.2)]"
+          >
+            <Flame className="w-5 h-5 text-orange-400 shrink-0" strokeWidth={1.5} />
+            <p className="text-orange-400/80 text-xs font-semibold">
+              {streak.current >= 7
+                ? `${streak.current}-day streak — you're absolutely unstoppable! 🔥`
+                : streak.current >= 3
+                  ? `${streak.current}-day streak — you're building real momentum!`
+                  : `${streak.current}-day streak — come back tomorrow to keep it alive!`}
+            </p>
+          </motion.div>
+        )}
 
         {/* Info banner */}
         <div className="flex gap-3 p-3 rounded-xl bg-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.15)]">
@@ -102,23 +156,22 @@ function LevelList({
             <BookOpen className="w-4 h-4 text-[#4ade80]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-xs font-semibold text-[#4ade80]">11 Foundation Levels</p>
-            <p className="text-xs text-white/40 mt-0.5 leading-relaxed">Lesson → Quiz → XP. Each level teaches one concept with a coach quote, deep examples, and a knowledge quiz.</p>
+            <p className="text-xs font-semibold text-[#4ade80]">11 Foundation Levels · {MAX_HEARTS} Hearts Each</p>
+            <p className="text-xs text-white/40 mt-0.5 leading-relaxed">Lesson → Quiz → XP. Lose all hearts and the level resets — protect them!</p>
           </div>
         </div>
 
         {/* Map */}
         <div className="relative w-full max-w-[320px] mx-auto mt-4" style={{ height: mapHeight }}>
-          {/* Path SVG */}
           <svg className="absolute top-0 left-0 w-full h-full pointer-events-none" viewBox={`0 0 320 ${mapHeight}`}>
             {nodePositions.slice(0, -1).map((node, i) => {
-              const next  = nodePositions[i + 1];
-              const x0    = node.x === "50%" ? 160 : node.x === "20%" ? 64 : 256;
-              const x1    = next.x === "50%"  ? 160 : next.x === "20%"  ? 64 : 256;
-              const y0    = node.y + 32;
-              const y1    = next.y - 32;
-              const midY  = (y0 + y1) / 2;
-              const done  = completed.has(i);
+              const next = nodePositions[i + 1];
+              const x0   = node.x === "50%" ? 160 : node.x === "20%" ? 64 : 256;
+              const x1   = next.x === "50%"  ? 160 : next.x === "20%"  ? 64 : 256;
+              const y0   = node.y + 32;
+              const y1   = next.y - 32;
+              const midY = (y0 + y1) / 2;
+              const done = completed.has(i);
               return (
                 <path
                   key={`path-${i}`}
@@ -133,7 +186,6 @@ function LevelList({
             })}
           </svg>
 
-          {/* Nodes */}
           {nodePositions.map((pos, i) => {
             const level    = LEVELS[i];
             if (!level) return null;
@@ -148,7 +200,6 @@ function LevelList({
                 style={{ left: pos.x, top: pos.y }}
                 onClick={() => { if (unlocked) onSelect(level.id); else playClick(); }}
               >
-                {/* Node circle */}
                 <motion.div
                   whileTap={unlocked ? { scale: 0.92 } : {}}
                   className={`w-16 h-16 rounded-full flex items-center justify-center relative transition-all duration-300 ${
@@ -166,7 +217,6 @@ function LevelList({
                       : <Lock className="w-5 h-5 text-white/25" strokeWidth={2} />}
                 </motion.div>
 
-                {/* Label */}
                 <div className="absolute top-16 mt-2 w-36 text-center pointer-events-none">
                   <div className={`text-xs font-bold ${done ? "text-[#4ade80]" : unlocked ? "text-white" : "text-white/25"}`}>
                     {level.title}
@@ -178,14 +228,12 @@ function LevelList({
                     ? <div className="text-[9px] text-[#4ade80]/50 mt-0.5 flex items-center gap-0.5 justify-center"><CheckCircle2 className="w-2.5 h-2.5" strokeWidth={2.5} /> +{lesson?.xpReward ?? XP_PER_CORRECT} XP</div>
                     : unlocked
                       ? <div className="text-[9px] text-[#4ade80]/40 mt-0.5 flex items-center gap-0.5 justify-center"><Zap className="w-2.5 h-2.5" strokeWidth={2.5} /> {lesson?.xpReward ?? XP_PER_CORRECT} XP</div>
-                      : null
-                  }
+                      : null}
                 </div>
               </div>
             );
           })}
 
-          {/* Decorations */}
           <div className="absolute left-1/2 transform -translate-x-1/2 -top-12 text-center">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[rgba(74,222,128,0.2)] to-[rgba(74,222,128,0.05)] border border-[rgba(74,222,128,0.4)] flex items-center justify-center mx-auto shadow-[0_0_16px_rgba(74,222,128,0.35)]">
               <Star className="w-5 h-5 text-[#4ade80]" strokeWidth={1.5} />
@@ -207,7 +255,7 @@ function LevelList({
 // ─── Level Complete ───────────────────────────────────────────────────────────
 
 function LevelComplete({
-  score, total, streak, xpEarned, levelId, onContinue,
+  score, total, streak, xpEarned, levelId, onContinue, isPerfect,
 }: {
   score:      number;
   total:      number;
@@ -215,38 +263,84 @@ function LevelComplete({
   xpEarned:   number;
   levelId:    number;
   onContinue: () => void;
+  isPerfect:  boolean;
 }) {
-  const pct     = Math.round((score / total) * 100);
-  const perfect = score === total;
-  const passed  = pct >= 60;
+  const pct      = Math.round((score / total) * 100);
+  const passed   = pct >= 60;
   const nextLesson = LESSONS.find(l => l.levelId === levelId + 1);
+
+  // Confetti-style dots for perfect scores
+  const confettiColors = ["#4ade80", "#22d3ee", "#fbbf24", "#f87171", "#a78bfa"];
 
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="flex flex-col items-center justify-center min-h-screen px-6 gap-6 max-w-md mx-auto text-center"
+      className="flex flex-col items-center justify-center min-h-screen px-6 gap-6 max-w-md mx-auto text-center relative overflow-hidden"
     >
+      {/* Confetti particles on perfect/pass */}
+      {passed && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {Array.from({ length: 18 }).map((_, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: -20, x: `${10 + (i * 5.5) % 80}%` }}
+              animate={{ opacity: [0, 1, 1, 0], y: "110vh", rotate: Math.random() * 720 }}
+              transition={{ delay: i * 0.06, duration: 2.2 + Math.random() * 0.8, ease: "easeIn" }}
+              className="absolute top-0 w-2 h-2 rounded-sm"
+              style={{ backgroundColor: confettiColors[i % confettiColors.length], left: `${5 + (i * 5.5) % 90}%` }}
+            />
+          ))}
+        </div>
+      )}
+
       <motion.div
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ delay: 0.2, type: "spring", bounce: 0.5 }}
-        className={`w-20 h-20 rounded-2xl flex items-center justify-center shadow-[0_0_40px_rgba(74,222,128,0.3)] ${perfect ? "bg-gradient-to-br from-[rgba(251,191,36,0.2)] to-[rgba(251,191,36,0.06)] border border-[rgba(251,191,36,0.4)]" : passed ? "bg-gradient-to-br from-[rgba(74,222,128,0.2)] to-[rgba(74,222,128,0.06)] border border-[rgba(74,222,128,0.4)]" : "bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-transparent border border-white/10"}`}
+        className={`w-24 h-24 rounded-2xl flex items-center justify-center ${
+          isPerfect
+            ? "bg-gradient-to-br from-[rgba(251,191,36,0.2)] to-[rgba(251,191,36,0.06)] border border-[rgba(251,191,36,0.4)] shadow-[0_0_40px_rgba(251,191,36,0.35)]"
+            : passed
+              ? "bg-gradient-to-br from-[rgba(74,222,128,0.2)] to-[rgba(74,222,128,0.06)] border border-[rgba(74,222,128,0.4)] shadow-[0_0_40px_rgba(74,222,128,0.3)]"
+              : "bg-gradient-to-br from-[rgba(255,255,255,0.08)] to-transparent border border-white/10"
+        }`}
       >
-        {perfect
-          ? <Trophy className="w-10 h-10 text-[#fbbf24]" strokeWidth={1.5} />
+        {isPerfect
+          ? <Trophy className="w-12 h-12 text-[#fbbf24]" strokeWidth={1.5} />
           : passed
-            ? <Award className="w-10 h-10 text-[#4ade80]" strokeWidth={1.5} />
-            : <BookOpen className="w-10 h-10 text-white/50" strokeWidth={1.5} />}
+            ? <Award className="w-12 h-12 text-[#4ade80]" strokeWidth={1.5} />
+            : <BookOpen className="w-12 h-12 text-white/50" strokeWidth={1.5} />}
       </motion.div>
 
       <div>
-        <h2 className="text-3xl font-black text-white">
-          {perfect ? "Perfect!" : passed ? "Level Complete" : "Keep Practicing"}
-        </h2>
-        <p className="text-white/50 mt-2 font-normal">{score} of {total} correct</p>
+        <motion.h2
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="text-3xl font-black text-white"
+        >
+          {isPerfect ? "Perfect Score!" : passed ? "Level Complete!" : "Keep Practicing"}
+        </motion.h2>
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+          className="text-white/50 mt-2 font-normal"
+        >
+          {isPerfect
+            ? "Flawless! You didn't miss a single answer."
+            : passed
+              ? `${score} of ${total} correct — well done!`
+              : `${score} of ${total} correct — review and try again!`}
+        </motion.p>
         {passed && (
-          <div className="mt-3 flex flex-col gap-2 items-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.5 }}
+            className="mt-3 flex flex-col gap-2 items-center"
+          >
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[rgba(74,222,128,0.12)] border border-[rgba(74,222,128,0.3)]">
               <Zap className="w-3.5 h-3.5 text-[#4ade80]" strokeWidth={2} />
               <span className="text-[#4ade80] text-sm font-bold">+{xpEarned} XP Earned</span>
@@ -257,11 +351,16 @@ function LevelComplete({
                 <span>{nextLesson.title} unlocked</span>
               </div>
             )}
-          </div>
+          </motion.div>
         )}
       </div>
 
-      <div className="w-full grid grid-cols-3 gap-3">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+        className="w-full grid grid-cols-3 gap-3"
+      >
         {[
           { val: `${pct}%`,      label: "Accuracy",    color: "text-success"   },
           { val: `${streak}`,    label: "Best Streak", color: "text-amber-400" },
@@ -272,14 +371,18 @@ function LevelComplete({
             <div className="text-white/40 text-xs mt-1 font-medium">{s.label}</div>
           </div>
         ))}
-      </div>
+      </motion.div>
 
-      {/* Coach insight on completion */}
       {passed && (() => {
         const lesson = LESSONS.find(l => l.levelId === levelId);
         if (!lesson) return null;
         return (
-          <div className="w-full relative rounded-2xl bg-gradient-to-br from-[#0D1F0D]/80 to-[#060D06] border border-[rgba(74,222,128,0.2)] p-4 overflow-hidden text-left">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="w-full relative rounded-2xl bg-gradient-to-br from-[#0D1F0D]/80 to-[#060D06] border border-[rgba(74,222,128,0.2)] p-4 overflow-hidden text-left"
+          >
             <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#4ade80] to-[#22c55e] rounded-l-2xl" />
             <div className="pl-3">
               <div className="flex items-center gap-2 mb-1.5">
@@ -289,13 +392,20 @@ function LevelComplete({
               <p className="text-white/70 text-xs leading-relaxed italic">"{lesson.coachQuote}"</p>
               <p className="text-[#4ade80]/40 text-[10px] font-bold mt-1.5">— {lesson.coachAuthor}</p>
             </div>
-          </div>
+          </motion.div>
         );
       })()}
 
-      <Button variant="success" size="lg" className="w-full" onClick={onContinue}>
-        Back to Map
-      </Button>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        className="w-full"
+      >
+        <Button variant="success" size="lg" className="w-full" onClick={onContinue}>
+          {passed ? "Continue →" : "Try Again →"}
+        </Button>
+      </motion.div>
     </motion.div>
   );
 }
@@ -309,17 +419,22 @@ function GameOver({ onRetry, onLesson }: { onRetry: () => void; onLesson: () => 
       animate={{ opacity: 1 }}
       className="flex flex-col items-center justify-center min-h-screen px-6 gap-6 max-w-md mx-auto text-center"
     >
-      <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[rgba(239,68,68,0.15)] to-[rgba(239,68,68,0.04)] border border-[rgba(239,68,68,0.35)] flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]">
-        <AlertCircle className="w-10 h-10 text-[#f87171]" strokeWidth={1.5} />
-      </div>
+      <motion.div
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", bounce: 0.4 }}
+        className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[rgba(239,68,68,0.15)] to-[rgba(239,68,68,0.04)] border border-[rgba(239,68,68,0.35)] flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.2)]"
+      >
+        <HeartIcon className="w-12 h-12 text-[#f87171]/60" strokeWidth={1.5} />
+      </motion.div>
       <div>
         <h2 className="text-3xl font-black text-danger">Out of Hearts</h2>
-        <p className="text-white/50 mt-2 font-normal">Review the lesson and try again.</p>
-        <p className="text-white/30 text-sm mt-1 font-normal">Each loss is a lesson — not a failure.</p>
+        <p className="text-white/50 mt-2 font-normal">All 5 hearts lost. Review the lesson first, then try again.</p>
+        <p className="text-white/30 text-sm mt-1 font-normal">Every mistake is data — use it.</p>
       </div>
       <div className="flex flex-col gap-3 w-full">
         <Button variant="ghost" size="lg" className="w-full" onClick={onLesson}>
-          Review Lesson
+          Review Lesson First
         </Button>
         <Button variant="danger" size="lg" className="w-full" onClick={onRetry}>
           Try Again →
@@ -336,7 +451,7 @@ function Quiz({
 }: {
   levelId:    number;
   userId?:    number;
-  onComplete: (score: number, total: number, bestStreak: number, xp: number) => void;
+  onComplete: (score: number, total: number, bestStreak: number, xp: number, isPerfect: boolean) => void;
   onGameOver: () => void;
   onBack:     () => void;
   onXPEarned: (xp: number) => void;
@@ -354,6 +469,8 @@ function Quiz({
   const [feedback,   setFeedback]   = useState<FeedbackState>(null);
   const [exiting,    setExiting]    = useState(false);
   const [dying,      setDying]      = useState(false);
+  const [shakeHeart, setShakeHeart] = useState(false);
+  const [praise,     setPraise]     = useState<string | null>(null);
 
   const q = questions[qi];
 
@@ -361,24 +478,42 @@ function Quiz({
     if (feedback || dying) return;
     const correct = i === q.correctIndex;
     setFeedback({ chosen: i, correct });
+
     if (correct) {
       playCorrect();
       const newStreak = streak + 1;
-      const bonus  = streak * 2;
-      const earned = XP_PER_CORRECT + bonus;
+      const bonus     = streak * 2;
+      const earned    = XP_PER_CORRECT + bonus;
       setScore(s => s + 1);
       setStreak(newStreak);
       setBestStreak(b => Math.max(b, newStreak));
       setXpEarned(x => x + earned);
       onXPEarned(earned);
-      if (newStreak >= 3) setTimeout(() => playStreak(), 350);
-      else if (bonus > 0) setTimeout(() => playXPGain(), 350);
+      incrementStats("totalAnswers");
+      incrementStats("correctAnswers");
+      if (newStreak >= 3) {
+        setTimeout(() => playStreak(), 350);
+        setPraise(newStreak >= 5 ? "You're on fire! 🔥" : "Streak bonus! 🔥");
+      } else {
+        if (bonus > 0) setTimeout(() => playXPGain(), 350);
+        setPraise(ENCOURAGEMENTS_CORRECT[Math.floor(Math.random() * ENCOURAGEMENTS_CORRECT.length)]);
+      }
+      setTimeout(() => setPraise(null), 1600);
     } else {
       playWrong();
       const nh = hearts - 1;
       setHearts(nh);
       setStreak(0);
-      if (nh <= 0) { setDying(true); setTimeout(() => onGameOver(), 1400); }
+      setShakeHeart(true);
+      incrementStats("totalAnswers");
+      setTimeout(() => setShakeHeart(false), 600);
+      if (nh <= 0) {
+        playHeartLost();
+        setDying(true);
+        setTimeout(() => onGameOver(), 1400);
+      } else {
+        setTimeout(() => playHeartLost(), 80);
+      }
     }
     if (userId) {
       submitAnswer({ userId, questionId: `level${levelId}_q${qi}`, selectedAnswer: i, correct: i === q.correctIndex }).catch(() => {});
@@ -389,12 +524,13 @@ function Quiz({
     if (dying) return;
     const next = qi + 1;
     if (next >= questions.length) {
-      onComplete(score, questions.length, bestStreak, xpEarned + (lesson?.xpReward ?? 0));
+      const isPerfect = score + (feedback?.correct ? 1 : 0) === questions.length || score === questions.length;
+      onComplete(score, questions.length, bestStreak, xpEarned + (lesson?.xpReward ?? 0), isPerfect);
     } else {
       setExiting(true);
       setTimeout(() => { setQi(next); setFeedback(null); setExiting(false); }, 250);
     }
-  }, [qi, questions.length, onComplete, score, bestStreak, xpEarned, dying, lesson]);
+  }, [qi, questions.length, onComplete, score, bestStreak, xpEarned, dying, lesson, feedback]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -407,8 +543,8 @@ function Quiz({
   }, [feedback, handleNext, handleAnswer, q]);
 
   const optClass = (i: number) => {
-    if (!feedback) return "glass hover:border-accent/40 text-white active:scale-[0.98]";
-    if (i === q.correctIndex) return "bg-success/20 border-success text-green-300 jungle-glow";
+    if (!feedback) return "glass hover:border-accent/40 text-white active:scale-[0.98] hover:bg-[rgba(74,222,128,0.04)]";
+    if (i === q.correctIndex) return "bg-success/20 border-success text-green-300 jungle-glow scale-[1.01]";
     if (i === feedback.chosen && !feedback.correct) return "bg-danger/20 border-danger text-red-300 shadow-[0_0_15px_rgba(239,68,68,0.3)]";
     return "bg-white/3 border-white/5 text-white/30";
   };
@@ -423,9 +559,14 @@ function Quiz({
           </svg>
         </button>
         <div className="flex-1"><ProgressBar current={qi} total={questions.length} color="bg-accent" /></div>
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Hearts row */}
+        <motion.div
+          animate={shakeHeart ? { x: [-4, 4, -3, 3, 0] } : {}}
+          transition={{ duration: 0.35 }}
+          className="flex items-center gap-0.5 shrink-0"
+        >
           {Array.from({ length: MAX_HEARTS }).map((_, i) => <Heart key={i} filled={i < hearts} />)}
-        </div>
+        </motion.div>
       </div>
 
       {/* Level / streak label */}
@@ -438,7 +579,7 @@ function Quiz({
           {streak >= 2 && (
             <motion.div key={streak} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
               className="flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-400 font-semibold text-sm px-3 py-1 rounded-full">
-              <Flame className="w-3.5 h-3.5" strokeWidth={2} /> {streak} in a row
+              <Flame className="w-3.5 h-3.5" strokeWidth={2} /> {streak} streak!
             </motion.div>
           )}
         </AnimatePresence>
@@ -461,8 +602,13 @@ function Quiz({
 
             <div className="flex flex-col gap-3">
               {q.options.map((opt, i) => (
-                <button key={i} onClick={() => handleAnswer(i)} disabled={!!feedback}
-                  className={`w-full rounded-2xl px-5 py-4 text-left font-semibold text-base transition-all duration-200 flex items-center gap-3 ${optClass(i)}`}>
+                <motion.button
+                  key={i}
+                  onClick={() => handleAnswer(i)}
+                  disabled={!!feedback}
+                  whileTap={!feedback ? { scale: 0.97 } : {}}
+                  className={`w-full rounded-2xl px-5 py-4 text-left font-semibold text-base transition-all duration-200 flex items-center gap-3 border ${optClass(i)}`}
+                >
                   <span className="w-7 h-7 shrink-0 rounded-full border-2 border-current flex items-center justify-center text-xs font-black opacity-60">{i + 1}</span>
                   <span>{opt}</span>
                   {feedback && i === q.correctIndex && (
@@ -471,9 +617,24 @@ function Quiz({
                   {feedback && i === feedback.chosen && !feedback.correct && (
                     <svg className="w-5 h-5 ml-auto text-danger shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                   )}
-                </button>
+                </motion.button>
               ))}
             </div>
+
+            {/* Praise pop */}
+            <AnimatePresence>
+              {praise && feedback?.correct && (
+                <motion.div
+                  key="praise"
+                  initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: -5 }}
+                  className="text-center text-[#4ade80] font-black text-lg drop-shadow-[0_0_10px_rgba(74,222,128,0.6)]"
+                >
+                  {praise}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <AnimatePresence>
               {feedback && <FeedbackBox correct={feedback.correct} explanation={q.explanation} tip={q.tip} />}
@@ -482,18 +643,32 @@ function Quiz({
         )}
       </AnimatePresence>
 
-      {/* Continue button */}
+      {/* Continue button — always shown after answering, Duolingo style */}
       <div className="mt-auto pt-2">
         <AnimatePresence>
           {feedback && !dying && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-              <Button variant={feedback.correct ? "success" : "danger"} size="lg" className="w-full" onClick={handleNext}>
-                {qi + 1 >= questions.length ? "See Results →" : "Continue →"}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ type: "spring", stiffness: 300, damping: 28 }}
+            >
+              <Button
+                variant={feedback.correct ? "success" : "danger"}
+                size="lg"
+                className="w-full text-lg font-black"
+                onClick={handleNext}
+              >
+                {qi + 1 >= questions.length
+                  ? "See Results →"
+                  : feedback.correct
+                    ? "Continue →"
+                    : "Got it, Continue →"}
               </Button>
             </motion.div>
           )}
         </AnimatePresence>
-        <p className="text-center text-white/25 text-xs mt-3">{qi + 1} / {questions.length}</p>
+        <p className="text-center text-white/25 text-xs mt-3">{qi + 1} / {questions.length} · {hearts} ♥ remaining</p>
       </div>
     </div>
   );
@@ -508,29 +683,45 @@ export default function Beginner({
 }) {
   const [subScreen,     setSubScreen]     = useState<SubScreen>("level-list");
   const [selectedLevel, setSelectedLevel] = useState(0);
-  const [results,       setResults]       = useState({ score: 0, total: 0, bestStreak: 0, xpEarned: 0 });
+  const [results,       setResults]       = useState({ score: 0, total: 0, bestStreak: 0, xpEarned: 0, isPerfect: false });
   const [totalXP,       setTotalXP]       = useState(initialXP);
   const [completed,     setCompleted]     = useState<Set<number>>(loadCompleted);
 
   const xpLevel = Math.floor(totalXP / XP_PER_LEVEL) + 1;
 
   const handleXPEarned = useCallback((xp: number) => {
-    setTotalXP(t => t + xp);
+    setTotalXP(t => {
+      const updated = t + xp;
+      try { localStorage.setItem("tradolingo_total_xp", String(updated)); } catch (_) {}
+      return updated;
+    });
   }, []);
 
-  const handleComplete = (score: number, total: number, bestStreak: number, xpEarned: number) => {
+  const handleComplete = (score: number, total: number, bestStreak: number, xpEarned: number, isPerfect: boolean) => {
     const passed = (score / total) >= 0.6;
     if (passed) {
       setCompleted(prev => {
-        const next = new Set(prev);
+        const next  = new Set(prev);
         const isNew = !prev.has(selectedLevel);
         next.add(selectedLevel);
         saveCompleted(next);
-        if (isNew) setTimeout(() => playUnlock(), 800);
+        if (isNew) {
+          setTimeout(() => playUnlock(), 800);
+          // Record streak + update stats
+          const { data: streakData } = recordActivity();
+          const stats = incrementStats("beginnerCompleted");
+          checkAndUnlock(stats, streakData.current);
+        }
         return next;
       });
     }
-    setResults({ score, total, bestStreak, xpEarned });
+    if (isPerfect) incrementStats("perfectScores");
+    // Update longest quiz streak stat
+    const stats = getStats();
+    if (bestStreak > stats.longestStreak) {
+      incrementStats("longestStreak", bestStreak - stats.longestStreak);
+    }
+    setResults({ score, total, bestStreak, xpEarned, isPerfect });
     setSubScreen("level-complete");
     if (passed) playLevelComplete();
   };
@@ -581,7 +772,14 @@ export default function Beginner({
           streak={results.bestStreak}
           xpEarned={results.xpEarned}
           levelId={selectedLevel}
-          onContinue={() => setSubScreen("level-list")}
+          isPerfect={results.isPerfect}
+          onContinue={() => {
+            if ((results.score / results.total) >= 0.6) {
+              setSubScreen("level-list");
+            } else {
+              setSubScreen("quiz");
+            }
+          }}
         />
       )}
       {subScreen === "game-over" && (
