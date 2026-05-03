@@ -14,6 +14,7 @@ import Challenges from "./pages/Challenges";
 import TradingBattle from "./pages/TradingBattle";
 import FriendDashboard from "./pages/FriendDashboard";
 import AmbienceToggle from "./components/AmbienceToggle";
+import SwordCursor from "./components/SwordCursor";
 import type { UserProfile } from "./lib/api";
 import type { FriendProfile } from "./utils/friends";
 
@@ -48,6 +49,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
+      <SwordCursor />
       <AmbienceToggle />
       <AnimatePresence mode="wait">
 
