@@ -792,6 +792,34 @@ export default function Profile({
               )}
             </div>
 
+            {/* Buy Me a Coffee */}
+            <div className="glass rounded-2xl p-5 border border-[rgba(251,191,36,0.18)] bg-gradient-to-br from-[rgba(251,191,36,0.07)] to-[rgba(251,146,60,0.04)]">
+              <p className="text-[#fbbf24]/60 text-[10px] font-semibold uppercase tracking-widest mb-3">Support Tradolingo</p>
+              <div className="flex items-center gap-4 mb-4">
+                <motion.div
+                  animate={{ rotate: [0, -8, 8, -4, 4, 0] }}
+                  transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 3 }}
+                  className="text-4xl shrink-0"
+                >☕</motion.div>
+                <div>
+                  <p className="text-white font-bold text-sm leading-snug">Buy me a coffee</p>
+                  <p className="text-white/40 text-[11px] mt-1 leading-snug">Tradolingo is 100% free. If it's helped you understand trading, a coffee keeps the servers running and new features coming.</p>
+                </div>
+              </div>
+              <a
+                href="https://buymeacoffee.com/tradolingo"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2.5 w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98]"
+                style={{ background: "linear-gradient(135deg, #fbbf24, #f59e0b)", color: "#1a0a00", boxShadow: "0 0 20px rgba(251,191,36,0.3)" }}
+              >
+                <span className="text-lg">☕</span>
+                Buy me a coffee
+                <span className="text-[11px] font-semibold opacity-70 ml-1">buymeacoffee.com</span>
+              </a>
+              <p className="text-white/20 text-[10px] text-center mt-2">Opens in a new tab · No account needed</p>
+            </div>
+
             {/* Danger zone */}
             <div className="glass rounded-2xl p-5 border border-[rgba(248,113,113,0.15)]">
               <p className="text-[#f87171]/60 text-[10px] font-semibold uppercase tracking-widest mb-4">Account</p>

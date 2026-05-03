@@ -1,434 +1,315 @@
 import React, { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Trading Facts ─────────────────────────────────────────────────────────────
 
-type CheckStatus = "pending" | "scanning" | "repairing" | "ok" | "warning";
-
-interface SectorCheck {
-  id:     string;
-  sector: string;
-  label:  string;
-  status: CheckStatus;
-  action: string;
-  delay:  number;
-  repairDelay?: number;
-}
-
-interface LogEntry {
-  time:   string;
-  msg:    string;
-  level:  "info" | "warn" | "fix" | "ok";
-}
-
-// ─── Data ─────────────────────────────────────────────────────────────────────
-
-const SECTORS: SectorCheck[] = [
-  { id: "ssl",     sector: "Security",  label: "SSL Tunnel",          status: "pending", action: "TLS 1.3 handshake verified",       delay: 400,  },
-  { id: "api",     sector: "Network",   label: "API Handshake",        status: "pending", action: "Backend latency: 18ms",             delay: 900,  },
-  { id: "dom",     sector: "UI Logic",  label: "DOM Integrity",        status: "pending", action: "2 warnings patched silently",       delay: 1400, repairDelay: 600 },
-  { id: "auth",    sector: "Auth",      label: "Auth Module",          status: "pending", action: "Session tokens validated",          delay: 1900, },
-  { id: "db",      sector: "Database",  label: "User Records DB",      status: "pending", action: "Connection pool: healthy",          delay: 2400, },
-  { id: "assets",  sector: "Assets",    label: "Asset Integrity",      status: "pending", action: "All resources verified",            delay: 2850, },
-  { id: "chart",   sector: "Trading",   label: "Chart Engine",         status: "pending", action: "WebSocket feed: connected",         delay: 3200, },
-  { id: "logic",   sector: "Logic",     label: "Risk Engine",          status: "pending", action: "SL/TP calculator: ready",           delay: 3600, },
-  { id: "audio",   sector: "Media",     label: "Audio Context",        status: "pending", action: "Web Audio API: initialized",        delay: 3900, },
-  { id: "perf",    sector: "Perf",      label: "Render Performance",   status: "pending", action: "FPS target met: 60fps",             delay: 4200, },
-  { id: "final",   sector: "Final",     label: "System Integrity",     status: "pending", action: "All 11 modules: VERIFIED",          delay: 4700, },
+const FACTS = [
+  {
+    emoji: "💰",
+    fact: "The forex market trades over $7.5 trillion every single day — more than all the world's stock markets combined.",
+    label: "Market Size",
+    color: "#4ade80",
+    bg: "rgba(74,222,128,0.10)",
+    border: "rgba(74,222,128,0.22)",
+  },
+  {
+    emoji: "🏦",
+    fact: "Institutional traders — banks and hedge funds — control 90% of forex volume. Learning to trade like them is the edge most retail traders never find.",
+    label: "Institutions",
+    color: "#22d3ee",
+    bg: "rgba(34,211,238,0.10)",
+    border: "rgba(34,211,238,0.22)",
+  },
+  {
+    emoji: "📊",
+    fact: "EUR/USD is the world's most traded currency pair, accounting for nearly 23% of all daily forex transactions.",
+    label: "Currency Pairs",
+    color: "#a78bfa",
+    bg: "rgba(167,139,250,0.10)",
+    border: "rgba(167,139,250,0.22)",
+  },
+  {
+    emoji: "⚠️",
+    fact: "80% of retail forex traders lose money. The #1 reason? Trading without a risk management strategy.",
+    label: "Risk Reality",
+    color: "#f87171",
+    bg: "rgba(248,113,113,0.10)",
+    border: "rgba(248,113,113,0.22)",
+  },
+  {
+    emoji: "🕯️",
+    fact: "A single candlestick tells you the open, high, low, and close of a session — and reveals the war between buyers and sellers.",
+    label: "Candlesticks",
+    color: "#fbbf24",
+    bg: "rgba(251,191,36,0.10)",
+    border: "rgba(251,191,36,0.22)",
+  },
+  {
+    emoji: "🧠",
+    fact: "Smart Money Concepts (SMC) is how institutional traders create liquidity traps — hunting retail stop losses before reversing.",
+    label: "Smart Money",
+    color: "#4ade80",
+    bg: "rgba(74,222,128,0.10)",
+    border: "rgba(74,222,128,0.22)",
+  },
+  {
+    emoji: "🌍",
+    fact: "The forex market runs 24 hours a day, 5 days a week across three major sessions: Tokyo, London, and New York.",
+    label: "Market Sessions",
+    color: "#22d3ee",
+    bg: "rgba(34,211,238,0.10)",
+    border: "rgba(34,211,238,0.22)",
+  },
+  {
+    emoji: "📍",
+    fact: "A 'pip' is the smallest standard price movement in forex. On EUR/USD, 1 pip = $10 profit or loss per standard lot.",
+    label: "Pips Explained",
+    color: "#fb923c",
+    bg: "rgba(251,146,60,0.10)",
+    border: "rgba(251,146,60,0.22)",
+  },
+  {
+    emoji: "🦁",
+    fact: "George Soros made over $1 billion in a single day by short-selling the British Pound in 1992 — known as Black Wednesday.",
+    label: "Trading Legend",
+    color: "#fbbf24",
+    bg: "rgba(251,191,36,0.10)",
+    border: "rgba(251,191,36,0.22)",
+  },
+  {
+    emoji: "📈",
+    fact: "Support and resistance levels are price zones where big institutions have placed massive buy or sell orders — they act like magnets.",
+    label: "Support & Resistance",
+    color: "#a78bfa",
+    bg: "rgba(167,139,250,0.10)",
+    border: "rgba(167,139,250,0.22)",
+  },
 ];
 
-const LOG_ENTRIES: { delay: number; msg: string; level: LogEntry["level"] }[] = [
-  { delay: 200,  msg: "Initializing System Integrity Check v2.4...",          level: "info" },
-  { delay: 450,  msg: "Establishing secure TLS 1.3 encryption tunnel...",      level: "info" },
-  { delay: 700,  msg: "SSL certificate chain: VALID (SHA-256)",                level: "ok"   },
-  { delay: 920,  msg: "Pinging API server at /api/healthz...",                 level: "info" },
-  { delay: 1100, msg: "Response: 200 OK — latency: 18ms ✓",                   level: "ok"   },
-  { delay: 1350, msg: "Scanning DOM for render anomalies...",                  level: "info" },
-  { delay: 1500, msg: "Warning: 2 legacy style conflicts detected",             level: "warn" },
-  { delay: 1700, msg: "Applying silent patch to CSS specificity rules...",     level: "fix"  },
-  { delay: 1900, msg: "UI Logic: REPAIRED — no user impact",                  level: "ok"   },
-  { delay: 2100, msg: "Verifying auth module and session token format...",     level: "info" },
-  { delay: 2300, msg: "JWT structure: valid — expiry window: 30 days",        level: "ok"   },
-  { delay: 2500, msg: "Database connection pool: checking 5 threads...",      level: "info" },
-  { delay: 2650, msg: "DB health: 5/5 threads active — query time: 4ms",      level: "ok"   },
-  { delay: 2900, msg: "Verifying static assets and font loading...",           level: "info" },
-  { delay: 3050, msg: "Inter, JetBrains Mono: loaded ✓ — icons: 100%",       level: "ok"   },
-  { delay: 3250, msg: "Connecting to TradingView WebSocket feed...",          level: "info" },
-  { delay: 3400, msg: "Chart engine: live feed established — XAU/USD ✓",      level: "ok"   },
-  { delay: 3650, msg: "Loading SL/TP risk calculation engine...",             level: "info" },
-  { delay: 3800, msg: "Risk engine: pip values, margin calc — ready",         level: "ok"   },
-  { delay: 4000, msg: "Web Audio API context: checking synthesis modules...", level: "info" },
-  { delay: 4150, msg: "Audio: ambient, SFX, 7 sound events — all loaded",    level: "ok"   },
-  { delay: 4350, msg: "Benchmarking render pipeline at 1280×720...",          level: "info" },
-  { delay: 4500, msg: "Performance: 60fps target — GPU compositing: ON",      level: "ok"   },
-  { delay: 4800, msg: "━━━ SYSTEM INTEGRITY: 100% — ALL SECTORS CLEAR ━━━",  level: "ok"   },
-  { delay: 5100, msg: "Handoff authorized. Proceeding to authentication...",  level: "info" },
-];
+// ─── Animated floating shapes ──────────────────────────────────────────────────
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function ts() {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")}.${String(d.getMilliseconds()).padStart(3,"0")}`;
+function FloatingShape({ x, y, size, delay, color, shape }: {
+  x: number; y: number; size: number; delay: number; color: string; shape: "circle" | "square" | "triangle";
+}) {
+  return (
+    <motion.div
+      className="absolute pointer-events-none"
+      style={{ left: `${x}%`, top: `${y}%` }}
+      animate={{ y: [-10, 10, -10], opacity: [0.3, 0.6, 0.3], rotate: [0, 15, 0] }}
+      transition={{ duration: 4 + delay, repeat: Infinity, ease: "easeInOut", delay }}
+    >
+      <div
+        style={{
+          width: size, height: size,
+          background: color,
+          borderRadius: shape === "circle" ? "50%" : shape === "square" ? "4px" : "0",
+          opacity: 0.15,
+          clipPath: shape === "triangle" ? "polygon(50% 0%, 0% 100%, 100% 100%)" : undefined,
+        }}
+      />
+    </motion.div>
+  );
 }
 
-function StatusIcon({ status }: { status: CheckStatus }) {
-  if (status === "pending")   return <span className="text-white/20 text-xs font-mono">[ -- ]</span>;
-  if (status === "scanning")  return (
-    <span className="flex items-center gap-1">
-      <span className="inline-block w-3 h-3 border-2 border-[#22d3ee] border-t-transparent rounded-full animate-spin" />
-      <span className="text-[#22d3ee] text-xs font-mono">SCAN</span>
-    </span>
+// ─── Candlestick cartoon character ────────────────────────────────────────────
+
+function CartoonCandle({ color }: { color: string }) {
+  return (
+    <motion.svg
+      width="48" height="80" viewBox="0 0 48 80"
+      animate={{ scaleY: [1, 1.04, 1], y: [0, -4, 0] }}
+      transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+    >
+      {/* Wick top */}
+      <motion.rect x="22" y="0" width="4" height="16" rx="2" fill={color} opacity={0.6}
+        animate={{ scaleY: [1, 1.2, 0.8, 1] }} transition={{ duration: 1.8, repeat: Infinity, delay: 0.3 }} />
+      {/* Body */}
+      <rect x="8" y="16" width="32" height="40" rx="6" fill={color} />
+      {/* Shine */}
+      <rect x="12" y="20" width="6" height="14" rx="3" fill="white" opacity={0.25} />
+      {/* Eyes */}
+      <circle cx="17" cy="34" r="4" fill="white" />
+      <circle cx="31" cy="34" r="4" fill="white" />
+      <circle cx="18" cy="35" r="2.5" fill="#040c0a" />
+      <circle cx="32" cy="35" r="2.5" fill="#040c0a" />
+      {/* Smile */}
+      <path d="M 16 44 Q 24 50 32 44" stroke="white" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      {/* Wick bottom */}
+      <motion.rect x="22" y="56" width="4" height="18" rx="2" fill={color} opacity={0.6}
+        animate={{ scaleY: [1, 0.7, 1.3, 1] }} transition={{ duration: 1.8, repeat: Infinity, delay: 0.5 }} />
+    </motion.svg>
   );
-  if (status === "repairing") return (
-    <span className="flex items-center gap-1">
-      <span className="inline-block w-3 h-3 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-      <span className="text-amber-400 text-xs font-mono">FIX </span>
-    </span>
-  );
-  if (status === "warning")   return <span className="text-amber-400 text-xs font-mono font-bold">[WARN]</span>;
-  return <span className="text-[#4ade80] text-xs font-mono font-black">[ ✓ ]</span>;
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
+// ─── Main ─────────────────────────────────────────────────────────────────────
 
 export default function DiagnosticBoard({ onComplete }: { onComplete: () => void }) {
-  const [sectors,   setSectors]   = useState<SectorCheck[]>(SECTORS.map(s => ({ ...s })));
-  const [logs,      setLogs]      = useState<LogEntry[]>([]);
+  const [factIdx,   setFactIdx]   = useState(0);
   const [progress,  setProgress]  = useState(0);
-  const [phase,     setPhase]     = useState<"scanning" | "done">("scanning");
-  const [countdown, setCountdown] = useState(3);
-  const logRef = useRef<HTMLDivElement>(null);
+  const totalDuration = 9500; // ms total before auto-proceed
+  const factInterval  = 2400; // ms per fact
+  const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // ── Sector state machine ────────────────────────────────────────────────────
+  // cycle facts
   useEffect(() => {
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    const iv = setInterval(() => {
+      setFactIdx(i => (i + 1) % FACTS.length);
+    }, factInterval);
+    return () => clearInterval(iv);
+  }, []);
 
-    SECTORS.forEach((s, idx) => {
-      // Start scanning
-      timers.push(setTimeout(() => {
-        setSectors(prev => prev.map(p => p.id === s.id ? { ...p, status: "scanning" } : p));
-      }, s.delay));
-
-      // If needs repair → go to repairing first
-      if (s.repairDelay) {
-        timers.push(setTimeout(() => {
-          setSectors(prev => prev.map(p => p.id === s.id ? { ...p, status: "repairing" } : p));
-        }, s.delay + 200));
-        timers.push(setTimeout(() => {
-          setSectors(prev => prev.map(p => p.id === s.id ? { ...p, status: "ok" } : p));
-          setProgress(Math.round(((idx + 1) / SECTORS.length) * 100));
-        }, s.delay + s.repairDelay));
-      } else {
-        timers.push(setTimeout(() => {
-          setSectors(prev => prev.map(p => p.id === s.id ? { ...p, status: "ok" } : p));
-          setProgress(Math.round(((idx + 1) / SECTORS.length) * 100));
-        }, s.delay + 380));
+  // smooth progress bar
+  useEffect(() => {
+    const start = Date.now();
+    progressRef.current = setInterval(() => {
+      const elapsed = Date.now() - start;
+      const pct = Math.min((elapsed / totalDuration) * 100, 100);
+      setProgress(pct);
+      if (elapsed >= totalDuration) {
+        clearInterval(progressRef.current!);
+        onComplete();
       }
-    });
+    }, 40);
+    return () => { if (progressRef.current) clearInterval(progressRef.current); };
+  }, [onComplete]);
 
-    // Done
-    timers.push(setTimeout(() => setPhase("done"), 5200));
-
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
-  // ── Log entries ─────────────────────────────────────────────────────────────
-  useEffect(() => {
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    LOG_ENTRIES.forEach(entry => {
-      timers.push(setTimeout(() => {
-        setLogs(prev => [...prev, { time: ts(), msg: entry.msg, level: entry.level }]);
-        setTimeout(() => {
-          logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
-        }, 30);
-      }, entry.delay));
-    });
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
-  // ── Countdown after done ────────────────────────────────────────────────────
-  useEffect(() => {
-    if (phase !== "done") return;
-    const t = setInterval(() => {
-      setCountdown(c => {
-        if (c <= 1) { clearInterval(t); setTimeout(onComplete, 300); return 0; }
-        return c - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [phase, onComplete]);
-
-  const doneCount = sectors.filter(s => s.status === "ok").length;
+  const fact = FACTS[factIdx];
 
   return (
-    <div className="min-h-screen bg-[#020a06] flex flex-col items-center justify-center px-4 py-8 relative overflow-hidden font-mono">
-      {/* Background grid */}
-      <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "linear-gradient(rgba(74,222,128,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(74,222,128,0.8) 1px, transparent 1px)", backgroundSize: "32px 32px" }} />
-      {/* Corner glow */}
-      <div className="absolute top-0 left-0 w-[400px] h-[400px] bg-[rgba(74,222,128,0.04)] rounded-full blur-3xl" />
-      <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-[rgba(34,211,238,0.03)] rounded-full blur-3xl" />
+    <div className="min-h-screen bg-[#040c0a] flex flex-col items-center justify-center px-5 relative overflow-hidden select-none">
 
-      <div className="relative z-10 w-full max-w-3xl flex flex-col gap-4">
-
-        {/* ── Header ─────────────────────────────────────────────────────────── */}
+      {/* ── Floating background shapes ──────────────────────────── */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <FloatingShape x={8}  y={12} size={28} delay={0}   color="#4ade80" shape="circle"   />
+        <FloatingShape x={88} y={10} size={20} delay={0.7} color="#22d3ee" shape="square"   />
+        <FloatingShape x={5}  y={65} size={24} delay={1.2} color="#a78bfa" shape="triangle" />
+        <FloatingShape x={90} y={70} size={32} delay={0.4} color="#fbbf24" shape="circle"   />
+        <FloatingShape x={50} y={5}  size={16} delay={1.8} color="#f87171" shape="square"   />
+        <FloatingShape x={20} y={85} size={20} delay={0.9} color="#22d3ee" shape="circle"   />
+        <FloatingShape x={75} y={40} size={14} delay={2.1} color="#4ade80" shape="triangle" />
+        <FloatingShape x={40} y={90} size={26} delay={1.5} color="#fb923c" shape="circle"   />
+        {/* Grid */}
+        <div className="absolute inset-0 opacity-[0.018]"
+          style={{ backgroundImage: "linear-gradient(rgba(74,222,128,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(74,222,128,0.6) 1px, transparent 1px)", backgroundSize: "48px 48px" }} />
+        {/* Glow orb */}
         <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between flex-wrap gap-3"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center text-[#051205] text-sm font-black shadow-[0_0_14px_rgba(74,222,128,0.5)]">T</div>
-            <div>
-              <div className="text-white font-black text-base tracking-tight leading-none">TradeTrainer</div>
-              <div className="text-[#4ade80]/60 text-[10px] font-bold uppercase tracking-[0.2em] mt-0.5">System Integrity Check · Phase 1</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="relative flex w-2 h-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4ade80] opacity-75" />
-              <span className="relative inline-flex rounded-full w-2 h-2 bg-[#4ade80]" />
-            </span>
-            <span className="text-[#4ade80] text-[10px] font-black uppercase tracking-widest">
-              {phase === "done" ? "SYSTEM CLEAR" : "LIVE SCAN"}
-            </span>
-            <span className="text-white/20 text-[10px] font-mono">v2.4</span>
-          </div>
-        </motion.div>
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] rounded-full blur-3xl"
+          animate={{ opacity: [0.04, 0.08, 0.04] }}
+          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+          style={{ background: `radial-gradient(ellipse, ${fact.color} 0%, transparent 70%)` }}
+        />
+      </div>
 
-        {/* ── Progress bar ───────────────────────────────────────────────────── */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.15 }}
-          className="bg-[rgba(4,16,8,0.8)] border border-[rgba(74,222,128,0.12)] rounded-xl p-3"
-        >
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-[#22d3ee] text-[10px] font-black uppercase tracking-widest">Overall Health</span>
-            <span className="text-white/60 text-[10px] font-mono">{doneCount}/{SECTORS.length} modules</span>
-          </div>
-          <div className="h-2 bg-white/[0.06] rounded-full overflow-hidden">
+      {/* ── Logo top ─────────────────────────────────────────────── */}
+      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
+        className="absolute top-6 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center text-[#051205] text-sm font-black">T</div>
+        <span className="text-white/50 text-sm font-bold tracking-tight">Tradolingo</span>
+      </motion.div>
+
+      {/* ── Center content ────────────────────────────────────────── */}
+      <div className="relative z-10 flex flex-col items-center gap-7 max-w-sm w-full">
+
+        {/* Cartoon candle character */}
+        <AnimatePresence mode="wait">
+          <motion.div key={`candle-${factIdx}`}
+            initial={{ scale: 0.7, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.7, opacity: 0 }}
+            transition={{ duration: 0.4, type: "spring", bounce: 0.4 }}
+            className="relative"
+          >
+            {/* Glow ring */}
             <motion.div
-              className="h-full rounded-full relative overflow-hidden"
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-              style={{ background: "linear-gradient(90deg, #4ade80, #22d3ee)" }}
-            >
-              <div className="absolute right-0 top-0 h-full w-6 bg-white/40 blur-sm" />
-            </motion.div>
-          </div>
-          <div className="flex justify-between mt-1.5">
-            <span className="text-white/25 text-[9px] font-mono">
-              {progress === 0 ? "Initializing..." : progress < 100 ? `Scanning...` : "INTEGRITY: 100%"}
-            </span>
-            <span className={`text-[9px] font-black font-mono ${progress === 100 ? "text-[#4ade80]" : "text-white/30"}`}>
-              {progress}%
-            </span>
-          </div>
+              className="absolute inset-0 -m-4 rounded-full blur-2xl"
+              style={{ background: fact.color, opacity: 0.18 }}
+              animate={{ scale: [1, 1.15, 1], opacity: [0.15, 0.28, 0.15] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            />
+            {/* Rotating orbit ring */}
+            <motion.div
+              className="absolute inset-0 -m-8 rounded-full border-2 border-dashed"
+              style={{ borderColor: fact.color + "40" }}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+            />
+            {/* Small orbit dot */}
+            <motion.div
+              className="absolute w-3 h-3 rounded-full"
+              style={{ background: fact.color, top: -16, left: "50%", marginLeft: -6 }}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+            />
+            <CartoonCandle color={fact.color} />
+          </motion.div>
+        </AnimatePresence>
+
+        {/* "Did you know?" label */}
+        <motion.div
+          key={`label-${factIdx}`}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.35 }}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em]"
+          style={{ background: fact.bg, border: `1px solid ${fact.border}`, color: fact.color }}
+        >
+          <span>{fact.emoji}</span>
+          <span>Did You Know · {fact.label}</span>
         </motion.div>
 
-        {/* ── Main grid: sectors + log ────────────────────────────────────────── */}
-        <div className="grid lg:grid-cols-2 gap-4">
-
-          {/* Sector matrix */}
+        {/* Fact card */}
+        <AnimatePresence mode="wait">
           <motion.div
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-            className="bg-[rgba(4,16,8,0.85)] border border-[rgba(74,222,128,0.1)] rounded-xl p-4 flex flex-col gap-1"
+            key={`fact-${factIdx}`}
+            initial={{ opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -14, scale: 0.97 }}
+            transition={{ duration: 0.42, ease: "easeOut" }}
+            className="w-full rounded-3xl p-5 text-center border"
+            style={{ background: fact.bg, borderColor: fact.border }}
           >
-            <div className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-2 flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" />
-              REPAIR MATRIX
-            </div>
-            {sectors.map((s, i) => (
-              <motion.div
-                key={s.id}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.05 * i, duration: 0.3 }}
-                className={`flex items-center gap-3 py-1.5 px-2 rounded-lg transition-all duration-300 ${
-                  s.status === "scanning" || s.status === "repairing"
-                    ? "bg-[rgba(34,211,238,0.05)] border border-[rgba(34,211,238,0.15)]"
-                    : s.status === "ok"
-                      ? "bg-[rgba(74,222,128,0.04)] border border-[rgba(74,222,128,0.08)]"
-                      : "border border-transparent"
-                }`}
-              >
-                <StatusIcon status={s.status} />
-                <div className="flex-1 min-w-0">
-                  <div className={`text-[11px] font-bold leading-none truncate transition-colors ${
-                    s.status === "ok" ? "text-white/80" : s.status === "pending" ? "text-white/25" : "text-white/70"
-                  }`}>{s.label}</div>
-                  <AnimatePresence>
-                    {s.status === "ok" && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        className="text-[#4ade80]/50 text-[9px] font-mono truncate mt-0.5"
-                      >
-                        {s.action}
-                      </motion.div>
-                    )}
-                    {(s.status === "scanning" || s.status === "repairing") && (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="text-[#22d3ee]/60 text-[9px] font-mono mt-0.5"
-                      >
-                        {s.status === "repairing" ? "Applying silent patch..." : "Running diagnostic..."}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <span className="text-white/15 text-[9px] font-mono shrink-0">{s.sector.toUpperCase()}</span>
-              </motion.div>
-            ))}
+            <p className="text-white/85 text-sm sm:text-base leading-relaxed font-medium">
+              {fact.fact}
+            </p>
           </motion.div>
+        </AnimatePresence>
 
-          {/* Log window */}
-          <motion.div
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.25 }}
-            className="bg-[rgba(2,10,6,0.92)] border border-[rgba(74,222,128,0.1)] rounded-xl p-4 flex flex-col"
-          >
-            <div className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-3 flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />
-              SYSTEM LOG
-              <span className="ml-auto text-[9px] text-white/15 font-mono normal-case tracking-normal">stdout / real-time</span>
-            </div>
-            <div
-              ref={logRef}
-              className="flex-1 overflow-y-auto max-h-[320px] flex flex-col gap-0.5 scrollbar-thin"
-              style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(74,222,128,0.1) transparent" }}
-            >
-              <AnimatePresence initial={false}>
-                {logs.map((log, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: 6 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex items-start gap-2 text-[10px] font-mono leading-snug py-0.5"
-                  >
-                    <span className="text-white/20 shrink-0 tabular-nums">{log.time}</span>
-                    <span className={`font-bold shrink-0 ${
-                      log.level === "ok"   ? "text-[#4ade80]" :
-                      log.level === "warn" ? "text-amber-400" :
-                      log.level === "fix"  ? "text-[#22d3ee]" : "text-white/40"
-                    }`}>
-                      {log.level === "ok" ? "[  OK ]" : log.level === "warn" ? "[WARN ]" : log.level === "fix" ? "[ FIX ]" : "[ INF ]"}
-                    </span>
-                    <span className={`leading-snug ${
-                      log.level === "ok"   ? "text-white/65" :
-                      log.level === "warn" ? "text-amber-300/80" :
-                      log.level === "fix"  ? "text-[#22d3ee]/80" : "text-white/40"
-                    }`}>{log.msg}</span>
-                  </motion.div>
-                ))}
-                {/* Blinking cursor */}
-                {phase === "scanning" && (
-                  <motion.div
-                    key="cursor"
-                    className="flex items-center gap-2 text-[10px] font-mono py-0.5"
-                    animate={{ opacity: [1, 0] }}
-                    transition={{ duration: 0.7, repeat: Infinity }}
-                  >
-                    <span className="text-white/20 tabular-nums">{ts()}</span>
-                    <span className="text-[#4ade80]/40">▮</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
+        {/* Fact dots */}
+        <div className="flex gap-1.5 items-center">
+          {FACTS.map((f, i) => (
+            <motion.div
+              key={i}
+              className="rounded-full transition-all duration-300"
+              style={{ background: i === factIdx ? fact.color : "rgba(255,255,255,0.12)" }}
+              animate={{ width: i === factIdx ? 16 : 6, height: 6 }}
+              transition={{ duration: 0.3 }}
+            />
+          ))}
         </div>
 
-        {/* ── Metrics row ────────────────────────────────────────────────────── */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="grid grid-cols-3 gap-3"
-        >
-          {[
-            { label: "LATENCY_CHECK",     value: "18ms",    target: "< 200ms",   ok: true  },
-            { label: "DOM_INTEGRITY",     value: "100%",    target: "all nodes", ok: true  },
-            { label: "SECURITY_HANDSHAKE",value: "TLS 1.3", target: "SHA-256",   ok: true  },
-          ].map((m, i) => (
-            <div key={i} className="bg-[rgba(4,16,8,0.85)] border border-[rgba(74,222,128,0.08)] rounded-xl p-3">
-              <div className="text-[9px] font-black text-white/25 uppercase tracking-widest mb-1">{m.label}</div>
-              <div className="flex items-end justify-between gap-1">
-                <span className={`text-base font-black font-mono ${m.ok ? "text-[#4ade80]" : "text-amber-400"}`}>{m.value}</span>
-                <span className="text-white/20 text-[9px] font-mono">{m.target}</span>
-              </div>
-              <div className="flex items-center gap-1 mt-1">
-                <div className="flex-1 h-0.5 bg-white/[0.04] rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-gradient-to-r from-[#4ade80] to-[#22d3ee]"
-                    initial={{ width: "0%" }}
-                    animate={{ width: progress > i * 30 ? "100%" : "0%" }}
-                    transition={{ duration: 0.6, delay: i * 0.2 }}
-                  />
-                </div>
-                <span className={`text-[8px] font-black ${m.ok ? "text-[#4ade80]" : "text-white/20"}`}>
-                  {progress > i * 30 ? "PASS" : "----"}
-                </span>
-              </div>
-            </div>
-          ))}
-        </motion.div>
+        {/* Loading bar */}
+        <div className="w-full">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-white/20 text-[10px] font-semibold uppercase tracking-widest">Preparing your experience</span>
+            <span className="text-white/25 text-[10px] font-mono">{Math.round(progress)}%</span>
+          </div>
+          <div className="h-1.5 bg-white/[0.07] rounded-full overflow-hidden w-full">
+            <motion.div
+              className="h-full rounded-full"
+              style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${fact.color}, ${fact.color}99)` }}
+              transition={{ ease: "linear" }}
+            />
+          </div>
+        </div>
 
-        {/* ── Footer / Proceed ───────────────────────────────────────────────── */}
-        <AnimatePresence>
-          {phase === "done" && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ type: "spring", stiffness: 220, damping: 22 }}
-              className="bg-gradient-to-r from-[rgba(74,222,128,0.08)] to-[rgba(34,211,238,0.06)] border border-[rgba(74,222,128,0.25)] rounded-xl p-4 flex items-center justify-between gap-4 shadow-[0_0_30px_rgba(74,222,128,0.1)]"
-            >
-              <div>
-                <div className="text-[#4ade80] font-black text-base tracking-tight">All Sectors Clear — System Ready</div>
-                <div className="text-white/35 text-xs font-mono mt-0.5">11 modules verified · 0 critical errors · 2 warnings patched</div>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="text-white/30 text-sm font-mono">
-                  Auto-proceed in <span className="text-[#4ade80] font-black tabular-nums">{countdown}s</span>
-                </div>
-                <button
-                  onClick={onComplete}
-                  className="bg-gradient-to-r from-[#4ade80] to-[#22c55e] text-[#051205] font-black text-sm px-5 py-2.5 rounded-xl hover:brightness-110 transition-all shadow-[0_0_20px_rgba(74,222,128,0.4)] hover:shadow-[0_0_30px_rgba(74,222,128,0.6)] active:scale-[0.97]"
-                >
-                  Proceed to Login →
-                </button>
-              </div>
-            </motion.div>
-          )}
-          {phase === "scanning" && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex items-center justify-center gap-3 py-2"
-            >
-              <div className="flex gap-1">
-                {[0,1,2,3,4,5,6,7,8].map(i => (
-                  <motion.div
-                    key={i}
-                    className="w-1 h-4 rounded-full bg-[#4ade80]"
-                    animate={{ scaleY: [0.3, 1, 0.3] }}
-                    transition={{ duration: 0.9, delay: i * 0.08, repeat: Infinity, ease: "easeInOut" }}
-                  />
-                ))}
-              </div>
-              <span className="text-white/30 text-xs font-mono uppercase tracking-widest">
-                Running diagnostics — do not close
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Skip button */}
+        <button
+          onClick={onComplete}
+          className="text-white/20 text-xs font-medium hover:text-white/45 transition-colors mt-1"
+        >
+          Skip →
+        </button>
       </div>
     </div>
   );
