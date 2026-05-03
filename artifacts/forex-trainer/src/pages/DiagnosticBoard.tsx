@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import CoffeeButton from "../components/CoffeeButton";
 
 // ─── Trading Facts ─────────────────────────────────────────────────────────────
 
@@ -311,6 +312,8 @@ export default function DiagnosticBoard({ onComplete }: { onComplete: () => void
           Skip →
         </button>
       </div>
+
+      <CoffeeButton />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   BookMarked, Sparkles
 } from "lucide-react";
 import { FadeIn, Button, Fireflies, PingDot, TradolingoLogo } from "../components/shared";
+import CoffeeButton from "../components/CoffeeButton";
 
 const TICKER_ITEMS = [
   { pair: "XAU/USD", price: "2,318.45", change: "+0.82%", up: true },
@@ -734,6 +735,8 @@ export default function Landing({ onStart }: { onStart: () => void }) {
           <p className="text-white/20 text-xs mt-4">100% free · Phone login · Progress saved forever</p>
         </FadeIn>
       </section>
+
+      <CoffeeButton />
 
       {/* Footer */}
       <footer className="border-t border-[rgba(74,222,128,0.06)] py-8 px-5 relative z-10">

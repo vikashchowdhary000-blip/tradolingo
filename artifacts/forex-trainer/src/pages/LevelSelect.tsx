@@ -6,6 +6,7 @@ import {
   ChevronRight, ClipboardCheck, Flame, User, Swords, DollarSign, LogOut
 } from "lucide-react";
 import { Button, Fireflies, PingDot, TradolingoLogo } from "../components/shared";
+import CoffeeButton from "../components/CoffeeButton";
 import { getStreak } from "../utils/streak";
 import { getAvatarConfig, getLeague } from "../utils/social";
 import { getInitials } from "../utils/friends";
@@ -278,6 +279,8 @@ export default function LevelSelect({
           </motion.div>
         </div>
       </div>
+
+      <CoffeeButton />
     </div>
   );
 }
