@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft, TrendingUp, TrendingDown, BarChart2,
   Newspaper, Activity, CalendarClock, X, Maximize2, RotateCcw,
-  Trophy, Skull, Flame, Zap
+  Trophy, Skull, Flame, Zap, Clock, AlertCircle
 } from "lucide-react";
 import LiveChart         from "../components/LiveChart";
 import NewsPanel         from "../components/NewsPanel";
@@ -51,7 +51,8 @@ type Phase     = "idle" | "active" | "result";
 type BottomTab = "trade" | "portfolio" | "backtest" | "calendar" | "news";
 
 interface Cfg {
-  dir: "BUY" | "SELL"; sym: string; entry: number; sl: number; tp: number;
+  dir: "BUY" | "SELL"; sym: string; entry: number;
+  sl: number | null; tp: number | null;
   pip: number; dec: number; slPips: number; tpPips: number; lotSize: number;
 }
 interface Res {
@@ -68,6 +69,52 @@ const f  = (n: number, d: number) => n.toFixed(d);
 const fp = (p: number) => (p >= 0 ? `+${p.toFixed(1)}` : p.toFixed(1));
 const fd = (d: number) => (d >= 0 ? `+$${d.toFixed(2)}` : `-$${Math.abs(d).toFixed(2)}`);
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+// ─── Market Hours ─────────────────────────────────────────────────────────────
+function isForexMarketOpen(): boolean {
+  const now = new Date();
+  const day = now.getUTCDay();
+  const mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+  if (day === 6) return false;
+  if (day === 0 && mins < 22 * 60) return false;
+  if (day === 5 && mins >= 22 * 60) return false;
+  return true;
+}
+
+function getActiveSession(): { name: string; colorClass: string } {
+  const h = new Date().getUTCHours();
+  if (h >= 22 || h < 1) return { name: "Sydney",   colorClass: "text-violet-400" };
+  if (h >= 0 && h < 9)  return { name: "Tokyo",    colorClass: "text-pink-400"   };
+  if (h >= 8 && h < 17) return { name: "London",   colorClass: "text-amber-400"  };
+  if (h >= 13 && h < 22) return { name: "New York", colorClass: "text-blue-400"   };
+  return { name: "Off-hours", colorClass: "text-slate-500" };
+}
+
+function getNextOpenTime(): string {
+  const now = new Date();
+  const day = now.getUTCDay();
+  if (day === 5) {
+    const next = new Date(now);
+    next.setUTCDate(next.getUTCDate() + 2);
+    next.setUTCHours(22, 0, 0, 0);
+    const diffH = Math.round((next.getTime() - now.getTime()) / 3600000);
+    return `in ~${diffH}h (Sun 22:00 UTC)`;
+  }
+  if (day === 6) {
+    const next = new Date(now);
+    next.setUTCDate(next.getUTCDate() + 1);
+    next.setUTCHours(22, 0, 0, 0);
+    const diffH = Math.round((next.getTime() - now.getTime()) / 3600000);
+    return `in ~${diffH}h (Sun 22:00 UTC)`;
+  }
+  if (day === 0) {
+    const next = new Date(now);
+    next.setUTCHours(22, 0, 0, 0);
+    const diffH = Math.round((next.getTime() - now.getTime()) / 3600000);
+    return `in ~${diffH}h (22:00 UTC today)`;
+  }
+  return "soon";
+}
 
 // ─── PipInput ─────────────────────────────────────────────────────────────────
 function PipInput({ label, value, onChange, min = 5, max = 500, step = 5, color }: {
@@ -86,6 +133,21 @@ function PipInput({ label, value, onChange, min = 5, max = 500, step = 5, color 
         <span className="text-[7px] text-slate-700">pip</span>
       </div>
     </div>
+  );
+}
+
+// ─── Toggle Switch ────────────────────────────────────────────────────────────
+function ToggleSwitch({ enabled, onChange, label, color }: {
+  enabled: boolean; onChange: (v: boolean) => void; label: string; color: string;
+}) {
+  return (
+    <button onClick={() => onChange(!enabled)}
+      className="flex items-center gap-1.5 group">
+      <div className={`relative w-7 h-4 rounded-full transition-colors duration-200 ${enabled ? color : "bg-slate-800"} border border-slate-700`}>
+        <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-transform duration-200 ${enabled ? "translate-x-3.5" : "translate-x-0.5"}`} />
+      </div>
+      <span className={`text-[8px] font-semibold uppercase tracking-widest transition-colors ${enabled ? "text-slate-400" : "text-slate-600"}`}>{label}</span>
+    </button>
   );
 }
 
@@ -119,6 +181,8 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
   const [lotSize,       setLotSize]       = useState(0.01);
   const [slPips,        setSlPips]        = useState(sym.slPips);
   const [tpPips,        setTpPips]        = useState(sym.tpPips);
+  const [slEnabled,     setSlEnabled]     = useState(true);
+  const [tpEnabled,     setTpEnabled]     = useState(true);
   const [equityHistory, setEquityHistory] = useState<number[]>([START_BALANCE]);
 
   const cfgRef      = useRef<Cfg | null>(null);
@@ -136,21 +200,26 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
   }, [sym, phase]);
   const ask = bid + sym.sp;
 
+  const isMarketOpen = sym.cat === "Crypto" || isForexMarketOpen();
+  const session = getActiveSession();
+
   const openTrade = useCallback((dir: "BUY" | "SELL") => {
+    if (!isMarketOpen) return;
     playClick();
     const entry = dir === "BUY" ? ask : bid;
-    const slD = slPips * sym.pip, tpD = tpPips * sym.pip;
+    const slD = slPips * sym.pip;
+    const tpD = tpPips * sym.pip;
     cfgRef.current = {
       dir, sym: sym.label, entry,
-      sl: dir === "BUY" ? entry - slD : entry + slD,
-      tp: dir === "BUY" ? entry + tpD : entry - tpD,
+      sl: slEnabled ? (dir === "BUY" ? entry - slD : entry + slD) : null,
+      tp: tpEnabled ? (dir === "BUY" ? entry + tpD : entry - tpD) : null,
       pip: sym.pip, dec: sym.dec, slPips, tpPips, lotSize,
     };
     resolvedRef.current = false;
     setPrice(entry); setRes(null);
     setFlash(dir); setTimeout(() => setFlash(null), 600);
     setPhase("active"); setTab("trade");
-  }, [sym, bid, ask, slPips, tpPips, lotSize]);
+  }, [sym, bid, ask, slPips, tpPips, lotSize, slEnabled, tpEnabled, isMarketOpen]);
 
   useEffect(() => {
     if (phase !== "active") return;
@@ -163,15 +232,16 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
       p += (Math.random() - 0.5 + (c.dir === "BUY" ? 0.02 : -0.02)) * c.pip * 6;
       let outcome: "WIN" | "LOSS" | null = null, ep = p;
       if (c.dir === "BUY") {
-        if (p <= c.sl) { outcome = "LOSS"; ep = p = c.sl; }
-        else if (p >= c.tp) { outcome = "WIN"; ep = p = c.tp; }
+        if (c.sl !== null && p <= c.sl) { outcome = "LOSS"; ep = p = c.sl; }
+        else if (c.tp !== null && p >= c.tp) { outcome = "WIN"; ep = p = c.tp; }
       } else {
-        if (p >= c.sl) { outcome = "LOSS"; ep = p = c.sl; }
-        else if (p <= c.tp) { outcome = "WIN"; ep = p = c.tp; }
+        if (c.sl !== null && p >= c.sl) { outcome = "LOSS"; ep = p = c.sl; }
+        else if (c.tp !== null && p <= c.tp) { outcome = "WIN"; ep = p = c.tp; }
       }
-      if (!outcome && tick >= 60) {
-        outcome = Math.abs(p - c.tp) <= Math.abs(p - c.sl) ? "WIN" : "LOSS";
-        ep = p = outcome === "WIN" ? c.tp : c.sl;
+      if (!outcome && tick >= 80) {
+        const floatPips = c.dir === "BUY" ? (p - c.entry) / c.pip : (c.entry - p) / c.pip;
+        outcome = floatPips >= 0 ? "WIN" : "LOSS";
+        ep = p;
       }
       setPrice(p);
       if (outcome) {
@@ -189,7 +259,7 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
         setRes({ outcome, exit: ep, pips, dollarPnl, xp: 0, streak: 0, saved: false });
         setPhase("result");
         if (userId && userId > 0) {
-          submitTrade({ userId, symbol: c.sym, direction: c.dir, entryPrice: c.entry, slPrice: c.sl, tpPrice: c.tp, exitPrice: ep, outcome })
+          submitTrade({ userId, symbol: c.sym, direction: c.dir, entryPrice: c.entry, slPrice: c.sl ?? 0, tpPrice: c.tp ?? 0, exitPrice: ep, outcome })
             .then(({ xp, streak }) => setRes(r => r ? { ...r, xp, streak, saved: true } : r))
             .catch(() => setRes(r => r ? { ...r, xp: outcome === "WIN" ? 25 : 0, streak: outcome === "WIN" ? 1 : 0, saved: true } : r));
         } else {
@@ -202,7 +272,7 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
 
   const livePips   = cfg ? (cfg.dir === "BUY" ? (price - cfg.entry) / cfg.pip : (cfg.entry - price) / cfg.pip) : 0;
   const liveDollar = cfg ? livePips * cfg.lotSize * PIP_VALUE : 0;
-  const progPct    = cfg && phase !== "idle"
+  const progPct    = cfg && phase !== "idle" && cfg.sl !== null && cfg.tp !== null
     ? cl(cfg.dir === "BUY" ? ((price - cfg.sl) / (cfg.tp - cfg.sl)) * 100 : ((cfg.sl - price) / (cfg.sl - cfg.tp)) * 100, 2, 98)
     : 50;
   const livePrice    = phase === "active" && cfg ? price : bid;
@@ -346,8 +416,8 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
             </div>
           </div>
 
-          {/* Status */}
-          <div className="ml-auto flex items-center gap-2 px-4 shrink-0">
+          {/* Market status + active trade indicator */}
+          <div className="ml-auto flex items-center gap-3 px-4 shrink-0">
             {phase === "active" && cfg && (
               <div className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border ${
                 cfg.dir === "BUY"
@@ -357,9 +427,17 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />{cfg.dir} LIVE
               </div>
             )}
-            <div className="flex items-center gap-1 text-[9px] font-bold text-[#4ade80]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-pulse" />LIVE
-            </div>
+            {isMarketOpen ? (
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-pulse" />
+                <span className={`text-[9px] font-bold ${session.colorClass}`}>{session.name}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-600" />
+                <span className="text-[9px] font-bold text-slate-500">CLOSED</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -381,8 +459,27 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
 
           <AnimatePresence mode="wait">
 
+            {/* Idle — Market Closed */}
+            {phase === "idle" && !isMarketOpen && (
+              <motion.div key="market-closed"
+                initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+                className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20">
+                <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-[#060d1f]/95 border border-slate-700/60 backdrop-blur-md shadow-2xl">
+                  <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+                    <Clock className="w-4 h-4 text-slate-400" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <div className="text-slate-300 font-black text-sm tracking-wide">Market Closed</div>
+                    <div className="text-slate-600 text-[9px] font-medium">
+                      Forex is closed on weekends. Opens {getNextOpenTime()}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
             {/* Idle — BUY / SELL */}
-            {phase === "idle" && (
+            {phase === "idle" && isMarketOpen && (
               <motion.div key="idle-btns"
                 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
                 className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex gap-3">
@@ -395,7 +492,9 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                   </div>
                   <div className="text-right">
                     <div className="font-mono text-[#4ade80] text-sm font-bold tabular-nums">{f(ask, sym.dec)}</div>
-                    <div className="text-[#4ade80]/30 text-[8px] tabular-nums">SL -{slPips}p · TP +{tpPips}p</div>
+                    <div className="text-[#4ade80]/30 text-[8px] tabular-nums">
+                      {slEnabled ? `SL -${slPips}p` : "No SL"} · {tpEnabled ? `TP +${tpPips}p` : "No TP"}
+                    </div>
                   </div>
                 </motion.button>
 
@@ -407,7 +506,9 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                   </div>
                   <div className="text-right">
                     <div className="font-mono text-[#f87171] text-sm font-bold tabular-nums">{f(bid, sym.dec)}</div>
-                    <div className="text-[#f87171]/30 text-[8px] tabular-nums">SL -{slPips}p · TP +{tpPips}p</div>
+                    <div className="text-[#f87171]/30 text-[8px] tabular-nums">
+                      {slEnabled ? `SL -${slPips}p` : "No SL"} · {tpEnabled ? `TP +${tpPips}p` : "No TP"}
+                    </div>
                   </div>
                 </motion.button>
               </motion.div>
@@ -470,10 +571,14 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                 </div>
                 <span className="w-px h-8 bg-slate-800" />
                 <div className="flex gap-2">
-                  <button onClick={() => { playClick(); openTrade("BUY"); }}
-                    className="px-3 py-1.5 rounded-xl bg-[rgba(74,222,128,0.08)] border border-[rgba(74,222,128,0.3)] hover:bg-[rgba(74,222,128,0.14)] text-[#4ade80] text-xs font-black tracking-widest transition-all">BUY</button>
-                  <button onClick={() => { playClick(); openTrade("SELL"); }}
-                    className="px-3 py-1.5 rounded-xl bg-[rgba(248,113,113,0.08)] border border-[rgba(248,113,113,0.3)] hover:bg-[rgba(248,113,113,0.14)] text-[#f87171] text-xs font-black tracking-widest transition-all">SELL</button>
+                  <button
+                    disabled={!isMarketOpen}
+                    onClick={() => { playClick(); openTrade("BUY"); }}
+                    className="px-3 py-1.5 rounded-xl bg-[rgba(74,222,128,0.08)] border border-[rgba(74,222,128,0.3)] hover:bg-[rgba(74,222,128,0.14)] text-[#4ade80] text-xs font-black tracking-widest transition-all disabled:opacity-30 disabled:pointer-events-none">BUY</button>
+                  <button
+                    disabled={!isMarketOpen}
+                    onClick={() => { playClick(); openTrade("SELL"); }}
+                    className="px-3 py-1.5 rounded-xl bg-[rgba(248,113,113,0.08)] border border-[rgba(248,113,113,0.3)] hover:bg-[rgba(248,113,113,0.14)] text-[#f87171] text-xs font-black tracking-widest transition-all disabled:opacity-30 disabled:pointer-events-none">SELL</button>
                   <button onClick={() => { playClick(); setPhase("idle"); }}
                     className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-500 text-xs font-semibold transition-all flex items-center gap-1">
                     <RotateCcw className="w-3 h-3" strokeWidth={2} />
@@ -534,17 +639,40 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                         </div>
                         <div className="text-[8px] text-slate-700">${(lotSize * PIP_VALUE).toFixed(2)}/pip</div>
                       </div>
-                      <div className="flex gap-4">
-                        <PipInput label="Stop Loss"   value={slPips} onChange={setSlPips} min={5} max={200} step={5} color="text-[#f87171]" />
-                        <PipInput label="Take Profit" value={tpPips} onChange={setTpPips} min={5} max={500} step={5} color="text-[#4ade80]" />
-                      </div>
-                      <div className="flex flex-col gap-1 justify-start pt-4">
-                        <div className="text-[8px] text-slate-500 uppercase tracking-widest">R:R Ratio</div>
-                        <div className="font-mono text-sm font-bold text-slate-200 tabular-nums">1:{(tpPips / slPips).toFixed(1)}</div>
-                        <div className="text-[8px] text-slate-700 tabular-nums">
-                          Risk ${(slPips * lotSize * PIP_VALUE).toFixed(2)} · Target ${(tpPips * lotSize * PIP_VALUE).toFixed(2)}
+
+                      <div className="flex flex-col gap-2">
+                        <div className="flex gap-4 items-end">
+                          <div className={`transition-opacity ${slEnabled ? "opacity-100" : "opacity-40"}`}>
+                            <PipInput label="Stop Loss"   value={slPips} onChange={setSlPips} min={5} max={200} step={5} color="text-[#f87171]" />
+                          </div>
+                          <div className={`transition-opacity ${tpEnabled ? "opacity-100" : "opacity-40"}`}>
+                            <PipInput label="Take Profit" value={tpPips} onChange={setTpPips} min={5} max={500} step={5} color="text-[#4ade80]" />
+                          </div>
+                        </div>
+                        <div className="flex gap-4">
+                          <ToggleSwitch enabled={slEnabled} onChange={setSlEnabled} label="SL" color="bg-[rgba(248,113,113,0.4)]" />
+                          <ToggleSwitch enabled={tpEnabled} onChange={setTpEnabled} label="TP" color="bg-[rgba(74,222,128,0.4)]" />
                         </div>
                       </div>
+
+                      <div className="flex flex-col gap-1 justify-start pt-4">
+                        <div className="text-[8px] text-slate-500 uppercase tracking-widest">R:R Ratio</div>
+                        <div className="font-mono text-sm font-bold text-slate-200 tabular-nums">
+                          {slEnabled && tpEnabled ? `1:${(tpPips / slPips).toFixed(1)}` : "—"}
+                        </div>
+                        <div className="text-[8px] text-slate-700 tabular-nums">
+                          {slEnabled ? `Risk $${(slPips * lotSize * PIP_VALUE).toFixed(2)}` : "No SL"}
+                          {" · "}
+                          {tpEnabled ? `Target $${(tpPips * lotSize * PIP_VALUE).toFixed(2)}` : "No TP"}
+                        </div>
+                      </div>
+
+                      {!isMarketOpen && (
+                        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700">
+                          <AlertCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.5} />
+                          <span className="text-slate-500 text-[9px]">Market closed. Opens {getNextOpenTime()}</span>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -558,9 +686,9 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                         </div>
                         {[
                           { label: "Entry",  val: f(cfg.entry, cfg.dec), color: "text-slate-300" },
-                          { label: "Stop",   val: f(cfg.sl,    cfg.dec), color: "text-[#f87171]" },
-                          { label: "Target", val: f(cfg.tp,    cfg.dec), color: "text-[#4ade80]" },
-                          { label: "Price",  val: f(price,     cfg.dec), color: isPos ? "text-[#4ade80]" : "text-[#f87171]" },
+                          { label: "Stop",   val: cfg.sl !== null ? f(cfg.sl, cfg.dec) : "None", color: cfg.sl !== null ? "text-[#f87171]" : "text-slate-600" },
+                          { label: "Target", val: cfg.tp !== null ? f(cfg.tp, cfg.dec) : "None", color: cfg.tp !== null ? "text-[#4ade80]" : "text-slate-600" },
+                          { label: "Price",  val: f(price, cfg.dec), color: isPos ? "text-[#4ade80]" : "text-[#f87171]" },
                         ].map(r => (
                           <div key={r.label} className="flex items-center justify-between gap-4 text-xs border-b border-slate-800/50 pb-1">
                             <span className="text-slate-600">{r.label}</span>
@@ -582,8 +710,8 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                             animate={{ width: `${progPct}%` }} transition={{ duration: 0.1 }} />
                         </div>
                         <div className="flex justify-between text-[8px]">
-                          <span className="text-[#f87171]/40 tabular-nums">SL -{cfg.slPips}p</span>
-                          <span className="text-[#4ade80]/40 tabular-nums">TP +{cfg.tpPips}p</span>
+                          <span className="text-[#f87171]/40 tabular-nums">{cfg.sl !== null ? `SL -${cfg.slPips}p` : "No SL"}</span>
+                          <span className="text-[#4ade80]/40 tabular-nums">{cfg.tp !== null ? `TP +${cfg.tpPips}p` : "No TP"}</span>
                         </div>
                       </div>
                     </div>
@@ -608,7 +736,7 @@ export default function ChartPage({ onBack, userId }: { onBack: () => void; user
                         {[
                           { label: "Entry", val: f(cfg.entry, cfg.dec), color: "text-slate-400" },
                           { label: "Exit",  val: f(res.exit,  cfg.dec), color: res.outcome === "WIN" ? "text-[#4ade80]" : "text-[#f87171]" },
-                          { label: "R:R",   val: `1:${(cfg.tpPips / cfg.slPips).toFixed(1)}`, color: "text-slate-400" },
+                          { label: "R:R",   val: (cfg.sl !== null && cfg.tp !== null) ? `1:${(cfg.tpPips / cfg.slPips).toFixed(1)}` : "Market", color: "text-slate-400" },
                         ].map(r => (
                           <div key={r.label} className="flex items-center justify-between gap-4 text-xs border-b border-slate-800/50 pb-1">
                             <span className="text-slate-600">{r.label}</span>

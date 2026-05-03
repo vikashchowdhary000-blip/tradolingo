@@ -4,7 +4,7 @@ import {
   BookOpen, Target, Layers, TrendingUp, ClipboardList, LineChart, Award,
   ShieldCheck, DollarSign, Map, Zap, ChevronDown
 } from "lucide-react";
-import { FadeIn, Button, Fireflies, PingDot } from "../components/shared";
+import { FadeIn, Button, Fireflies, PingDot, TradolingoLogo } from "../components/shared";
 
 const TICKER_ITEMS = [
   { pair: "XAU/USD", price: "2,318.45", change: "+0.82%", up: true },
@@ -161,7 +161,7 @@ const barriers = [
 ];
 
 const testimonials = [
-  { text: "I spent $2,000 on trading courses and learned less than I did in TradeTrainer's first 3 levels.", name: "Ahmad K.", role: "Beginner Trader" },
+  { text: "I spent $2,000 on trading courses and learned less than I did in Tradolingo's first 3 levels.", name: "Ahmad K.", role: "Beginner Trader" },
   { text: "The quiz explanations are better than most paid courses. I finally understand why I was losing.", name: "Priya S.", role: "Forex Student" },
   { text: "The Pro mode taught me about order blocks and I immediately started seeing them on real charts.", name: "Marcus R.", role: "Full-time Trader" },
 ];
@@ -186,10 +186,8 @@ export default function Landing({ onStart }: { onStart: () => void }) {
         <Ticker />
         <nav className="flex items-center justify-between px-6 py-3.5 bg-[rgba(4,12,8,0.90)] backdrop-blur-xl border-b border-[rgba(74,222,128,0.08)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center shadow-[0_0_14px_rgba(74,222,128,0.5)]">
-              <span className="text-[#051205] text-sm font-black">T</span>
-            </div>
-            <span className="font-bold text-white text-base tracking-tight">TradeTrainer</span>
+            <TradolingoLogo size={28} />
+            <span className="font-bold text-white text-base tracking-tight">Tradolingo</span>
             <span className="text-[9px] font-bold uppercase tracking-widest text-[#4ade80] bg-[rgba(74,222,128,0.10)] px-1.5 py-0.5 rounded-md">Beta</span>
           </div>
           <Button variant="primary" size="sm" onClick={onStart} className="text-xs px-4 py-2">
@@ -448,8 +446,8 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       <footer className="border-t border-[rgba(74,222,128,0.06)] py-8 px-6 relative z-10">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center text-[#051205] text-[9px] font-bold">T</div>
-            <span className="text-white/30 text-sm font-medium">TradeTrainer</span>
+            <TradolingoLogo size={20} />
+            <span className="text-white/30 text-sm font-medium">Tradolingo</span>
           </div>
           <p className="text-white/20 text-xs text-center">For educational purposes only. Not financial advice. Forex trading involves significant risk.</p>
         </div>

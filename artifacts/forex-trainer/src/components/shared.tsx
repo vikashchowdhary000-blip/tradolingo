@@ -278,6 +278,34 @@ export function CandleChart({ candles, className = "" }: { candles: CandleSpec[]
   );
 }
 
+// ─── TradolingoLogo ───────────────────────────────────────────────────────────
+
+export function TradolingoLogo({ size = 28 }: { size?: number }) {
+  const id = `tl-${size}`;
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#4ade80" />
+          <stop offset="1" stopColor="#16a34a" />
+        </linearGradient>
+      </defs>
+      <rect width="28" height="28" rx="7" fill={`url(#${id})`} />
+      {/* Candle 1 */}
+      <line x1="8" y1="9" x2="8" y2="22" stroke="#052e12" strokeWidth="1" strokeOpacity="0.35" />
+      <rect x="6" y="14" width="4" height="6" rx="1" fill="#052e12" fillOpacity="0.75" />
+      {/* Candle 2 */}
+      <line x1="14" y1="7" x2="14" y2="21" stroke="#052e12" strokeWidth="1" strokeOpacity="0.35" />
+      <rect x="12" y="10" width="4" height="8" rx="1" fill="#052e12" />
+      {/* Candle 3 */}
+      <line x1="20" y1="5" x2="20" y2="19" stroke="#052e12" strokeWidth="1" strokeOpacity="0.35" />
+      <rect x="18" y="8" width="4" height="8" rx="1" fill="#052e12" fillOpacity="0.85" />
+      {/* Trend line */}
+      <polyline points="8,14 14,10 20,8" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 // ─── FadeIn ───────────────────────────────────────────────────────────────────
 
 export function FadeIn({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {

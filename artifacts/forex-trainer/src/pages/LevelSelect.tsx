@@ -5,7 +5,7 @@ import {
   Target, Brain, FlaskConical, Grid2X2, Building, Settings2, Newspaper,
   ChevronRight, ClipboardCheck
 } from "lucide-react";
-import { Button, Fireflies, PingDot } from "../components/shared";
+import { Button, Fireflies, PingDot, TradolingoLogo } from "../components/shared";
 
 const MODES = [
   {
@@ -37,10 +37,10 @@ const MODES = [
     label: "Pro Mode",
     tag: "Recommended",
     tagBg: "bg-gradient-to-r from-[#22d3ee] to-[#0ea5e9] text-[#030f18]",
-    desc: "Real chart scenarios with institutional curriculum. Read market stories, set SL/TP, trade, then quiz. 6 structured levels.",
+    desc: "Real chart scenarios with institutional curriculum. Read market stories, set SL/TP, trade, then quiz. 10 structured levels.",
     features: [
       { Icon: TrendingUp,  text: "Chart + story-based learning" },
-      { Icon: Building2,   text: "6 institutional levels"       },
+      { Icon: Building2,   text: "10 institutional levels"      },
       { Icon: Target,      text: "Trade execution simulation"   },
       { Icon: Brain,       text: "Smart Money Concepts"         },
     ],
@@ -104,8 +104,8 @@ export default function LevelSelect({
           className="text-center mb-10"
         >
           <div className="inline-flex items-center gap-2 glass-dark border border-[rgba(74,222,128,0.12)] px-3 py-1.5 rounded-full mb-4">
-            <div className="w-5 h-5 rounded bg-gradient-to-br from-[#4ade80] to-[#22c55e] flex items-center justify-center text-[#051205] text-[9px] font-bold">T</div>
-            <span className="text-white/50 text-xs font-medium">TradeTrainer</span>
+            <TradolingoLogo size={20} />
+            <span className="text-white/50 text-xs font-medium">Tradolingo</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white mb-2">Choose Your Training Mode</h1>
           <p className="text-white/35 text-sm font-normal">Every mode teaches real trading knowledge used by institutional traders</p>
@@ -174,7 +174,7 @@ export default function LevelSelect({
         {/* Bottom row */}
         <div className="grid sm:grid-cols-2 gap-4">
 
-          {/* Live Chart */}
+          {/* Practice Here */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -185,15 +185,15 @@ export default function LevelSelect({
             <div className="absolute -top-3 left-4 z-10">
               <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#f59e0b] text-[#0a0500] shadow-lg">
                 <PingDot color="#0a0500" />
-                Live
+                Sim
               </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-[rgba(251,191,36,0.10)] flex items-center justify-center shrink-0 mt-1">
               <BarChart2 className="w-5 h-5 text-[#fbbf24]" strokeWidth={1.5} />
             </div>
             <div className="flex-1">
-              <h3 className="font-bold text-white text-sm mb-0.5">Live Chart</h3>
-              <p className="text-white/35 text-xs leading-snug">Real-time TradingView charts · XAU/USD, EUR/USD, BTC/USD</p>
+              <h3 className="font-bold text-white text-sm mb-0.5">Practice Here</h3>
+              <p className="text-white/35 text-xs leading-snug">Live simulation · XAU/USD, EUR/USD, BTC/USD · Optional SL/TP</p>
               <div className="flex gap-1 mt-1.5">
                 {["XAU", "EUR", "BTC"].map(s => <span key={s} className="text-[9px] px-1.5 py-0.5 rounded bg-[rgba(251,191,36,0.08)] text-[#fbbf24]/60 font-medium">{s}</span>)}
               </div>

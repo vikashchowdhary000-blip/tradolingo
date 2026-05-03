@@ -1,5 +1,10 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  Building2, CheckCircle2, Lock, BarChart2, Trophy, Mic, Target, MapPin,
+  Lightbulb, ClipboardList, Unlock, Zap, GitBranch, Layers, Compass,
+  Shield, TrendingUp, Activity, BookOpen, ChevronDown, Award
+} from "lucide-react";
 import { Button, Fireflies } from "../components/shared";
 import { PRO_LEVELS, type ProLevel, type ProQuizQuestion } from "../data/pro-levels";
 import type { CandleSpec } from "../data/questions";
@@ -7,7 +12,28 @@ import { playCorrect, playWrong, playLevelComplete, playClick } from "../utils/s
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = "tradetrainer_pro_completed";
+const STORAGE_KEY = "tradolingo_pro_completed";
+
+// ─── Level icon lookup (replaces emoji icons in data) ─────────────────────────
+
+type IconComponent = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+
+const LEVEL_ICONS: Record<number, IconComponent> = {
+  0: Building2,
+  1: Activity,
+  2: Target,
+  3: Shield,
+  4: Lightbulb,
+  5: TrendingUp,
+  6: GitBranch,
+  7: Layers,
+  8: Award,
+  9: Compass,
+};
+
+function getLevelIcon(id: number): IconComponent {
+  return LEVEL_ICONS[id] ?? BookOpen;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -49,7 +75,6 @@ function simulateTrade(
   const sl = dir === "BUY" ? entry - slPips * pipSize : entry + slPips * pipSize;
   const tp = dir === "BUY" ? entry + tpPips * pipSize : entry - tpPips * pipSize;
 
-  // Generate post-trade candles
   const candles: CandleSpec[] = [];
   let price = entry;
   const trendDir = won ? (dir === "BUY" ? 1 : -1) : (dir === "BUY" ? -1 : 1);
@@ -115,16 +140,12 @@ function ProChart({ candles, revealCandles, entryPrice, slPrice, tpPrice }: {
         </linearGradient>
       </defs>
       <rect width={W} height={H} fill="url(#chartBg)" />
-
-      {/* Grid lines */}
       {gridPrices.map(p => (
         <g key={p}>
           <line x1={pL} y1={toY(p)} x2={W - pR} y2={toY(p)} stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
           <text x={W - pR + 4} y={toY(p) + 3.5} fill="rgba(255,255,255,0.2)" fontSize="7.5" fontFamily="monospace">{fmt(p)}</text>
         </g>
       ))}
-
-      {/* SL / TP / Entry lines */}
       {slPrice !== undefined && (
         <>
           <line x1={pL} y1={toY(slPrice)} x2={W - pR} y2={toY(slPrice)} stroke="#EF4444" strokeWidth="1.2" strokeDasharray="5 3" opacity="0.85" />
@@ -143,8 +164,6 @@ function ProChart({ candles, revealCandles, entryPrice, slPrice, tpPrice }: {
           <text x={W - pR + 4} y={toY(entryPrice) + 3.5} fill="#3B82F6" fontSize="7.5" fontFamily="monospace" fontWeight="bold">Entry</text>
         </>
       )}
-
-      {/* History candles */}
       {candles.map((c, i) => {
         const bull = c.close >= c.open;
         const col  = bull ? "#22C55E" : "#EF4444";
@@ -160,8 +179,6 @@ function ProChart({ candles, revealCandles, entryPrice, slPrice, tpPrice }: {
           </g>
         );
       })}
-
-      {/* Reveal candles */}
       {revealCandles?.map((c, i) => {
         const idx  = candles.length + i;
         const bull = c.close >= c.open;
@@ -178,8 +195,6 @@ function ProChart({ candles, revealCandles, entryPrice, slPrice, tpPrice }: {
           </motion.g>
         );
       })}
-
-      {/* "Now" marker */}
       <line x1={toX(candles.length - 1)} y1={pT} x2={toX(candles.length - 1)} y2={H - pB} stroke="rgba(59,130,246,0.2)" strokeWidth="1" strokeDasharray="3 3" />
     </svg>
   );
@@ -194,13 +209,18 @@ function ProLevelList({ onSelect, onBack, completed }: {
 }) {
   const nodePositions = [
     { x: "50%", y: 80  },
-    { x: "25%", y: 180 },
-    { x: "75%", y: 280 },
-    { x: "25%", y: 380 },
-    { x: "75%", y: 480 },
-    { x: "50%", y: 580 },
+    { x: "25%", y: 190 },
+    { x: "75%", y: 300 },
+    { x: "25%", y: 410 },
+    { x: "75%", y: 520 },
+    { x: "50%", y: 630 },
+    { x: "25%", y: 740 },
+    { x: "75%", y: 850 },
+    { x: "25%", y: 960 },
+    { x: "50%", y: 1070 },
   ];
-  const mapHeight = 660;
+  const mapHeight = 1160;
+  const totalLevels = Math.min(PRO_LEVELS.length, nodePositions.length);
 
   const isUnlocked = (id: number) => id === 0 || completed.has(id - 1);
 
@@ -221,19 +241,20 @@ function ProLevelList({ onSelect, onBack, completed }: {
             <p className="text-white/35 text-xs">Institutional trader curriculum</p>
           </div>
           <div className="text-right">
-            <div className="text-blue-400 font-black">
-              ⚡ {Array.from(completed).reduce((sum, id) => sum + (PRO_LEVELS[id]?.xpReward ?? 0), 0)} XP
+            <div className="text-blue-400 font-black flex items-center gap-1 justify-end">
+              <Zap className="w-3.5 h-3.5" strokeWidth={2} />
+              {Array.from(completed).reduce((sum, id) => sum + (PRO_LEVELS[id]?.xpReward ?? 0), 0)} XP
             </div>
-            <div className="text-white/30 text-xs">{completed.size}/{PRO_LEVELS.length} levels</div>
+            <div className="text-white/30 text-xs">{completed.size}/{totalLevels} levels</div>
           </div>
         </div>
 
         {/* Info banner */}
         <div className="flex gap-3 p-3 rounded-xl bg-blue-500/5 border border-blue-500/15">
-          <span className="text-lg shrink-0">🏦</span>
+          <Building2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" strokeWidth={1.5} />
           <div>
             <p className="text-xs font-bold text-blue-300">Institutional Trader Curriculum</p>
-            <p className="text-xs text-white/40 mt-0.5 leading-relaxed">6 levels. Liquidity → Structure → Smart Money → Risk → Psychology → Live Simulation. Earn XP at every step.</p>
+            <p className="text-xs text-white/40 mt-0.5 leading-relaxed">{totalLevels} levels. Liquidity → Structure → Smart Money → Risk → Psychology → Fibonacci → Confluence → Mastery. Earn XP at every step.</p>
           </div>
         </div>
 
@@ -241,7 +262,7 @@ function ProLevelList({ onSelect, onBack, completed }: {
         <div className="relative w-full max-w-[300px] mx-auto" style={{ height: mapHeight }}>
           {/* Paths */}
           <svg className="absolute top-0 left-0 w-full h-full pointer-events-none" viewBox={`0 0 300 ${mapHeight}`}>
-            {nodePositions.slice(0, -1).map((node, i) => {
+            {nodePositions.slice(0, totalLevels - 1).map((node, i) => {
               const next  = nodePositions[i + 1];
               const x0    = node.x === "50%" ? 150 : node.x === "25%" ? 75 : 225;
               const x1    = next.x === "50%"  ? 150 : next.x === "25%"  ? 75 : 225;
@@ -262,12 +283,21 @@ function ProLevelList({ onSelect, onBack, completed }: {
             })}
           </svg>
 
+          {/* Start label */}
+          <div className="absolute left-1/2 -translate-x-1/2 -top-8 text-center">
+            <div className="flex items-center justify-center w-8 h-8 mx-auto rounded-lg bg-blue-500/15 border border-blue-500/30">
+              <BarChart2 className="w-4 h-4 text-blue-400" strokeWidth={1.5} />
+            </div>
+            <div className="text-[10px] font-black text-blue-400 uppercase mt-1 tracking-widest">Begin</div>
+          </div>
+
           {/* Nodes */}
-          {nodePositions.map((pos, i) => {
+          {nodePositions.slice(0, totalLevels).map((pos, i) => {
             const level    = PRO_LEVELS[i];
             if (!level) return null;
             const unlocked = isUnlocked(level.id);
             const done     = completed.has(level.id);
+            const LevelIcon = getLevelIcon(level.id);
 
             return (
               <div
@@ -277,14 +307,20 @@ function ProLevelList({ onSelect, onBack, completed }: {
                 onClick={() => { if (unlocked) onSelect(level.id); else playClick(); }}
               >
                 <motion.div whileTap={unlocked ? { scale: 0.9 } : {}}
-                  className={`w-16 h-16 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 border-2 ${
+                  className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 border-2 ${
                     done
                       ? "bg-blue-900/50 border-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.4)]"
                       : unlocked
                         ? "bg-[#0d1525] border-blue-500/40 group-hover:border-blue-400/80 group-hover:shadow-[0_0_20px_rgba(59,130,246,0.3)]"
                         : "bg-[#080c14] border-white/8 opacity-40"
                   }`}>
-                  {done ? "✅" : unlocked ? level.icon : "🔒"}
+                  {done ? (
+                    <CheckCircle2 className="w-7 h-7 text-blue-400" strokeWidth={2} />
+                  ) : unlocked ? (
+                    <LevelIcon className="w-6 h-6 text-blue-300" strokeWidth={1.5} />
+                  ) : (
+                    <Lock className="w-5 h-5 text-white/20" strokeWidth={1.5} />
+                  )}
                 </motion.div>
 
                 <div className="absolute top-16 mt-2 w-36 text-center pointer-events-none">
@@ -294,24 +330,27 @@ function ProLevelList({ onSelect, onBack, completed }: {
                   <div className={`text-[10px] leading-snug mt-0.5 ${done ? "text-blue-400/60" : unlocked ? "text-white/40" : "text-white/20"}`}>
                     {level.subtitle.split("—")[0].trim()}
                   </div>
-                  {done
-                    ? <div className="text-[9px] text-blue-400/50 mt-0.5">✓ +{level.xpReward} XP earned</div>
-                    : unlocked
-                      ? <div className="text-[9px] text-blue-400/40 mt-0.5">⚡ {level.xpReward} XP</div>
-                      : null
-                  }
+                  {done ? (
+                    <div className="text-[9px] text-blue-400/50 mt-0.5 flex items-center justify-center gap-0.5">
+                      <CheckCircle2 className="w-2.5 h-2.5" strokeWidth={2} />
+                      +{level.xpReward} XP earned
+                    </div>
+                  ) : unlocked ? (
+                    <div className="text-[9px] text-blue-400/40 mt-0.5 flex items-center justify-center gap-0.5">
+                      <Zap className="w-2.5 h-2.5" strokeWidth={2} />
+                      {level.xpReward} XP
+                    </div>
+                  ) : null}
                 </div>
               </div>
             );
           })}
 
-          {/* Decorations */}
-          <div className="absolute left-1/2 -translate-x-1/2 -top-10 text-center">
-            <div className="text-3xl">📊</div>
-            <div className="text-[10px] font-black text-blue-400 uppercase mt-1 tracking-widest">Begin</div>
-          </div>
+          {/* Finish label */}
           <div className="absolute left-1/2 -translate-x-1/2" style={{ top: mapHeight + 16 }}>
-            <div className="text-4xl">🏆</div>
+            <div className="flex items-center justify-center w-10 h-10 mx-auto rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <Trophy className="w-5 h-5 text-amber-400" strokeWidth={1.5} />
+            </div>
           </div>
         </div>
       </div>
@@ -327,6 +366,7 @@ function ProLesson({ level, onBack, onStartScenario }: {
   onStartScenario: () => void;
 }) {
   const [active, setActive] = useState<number | null>(0);
+  const LessonIcon = getLevelIcon(level.id);
 
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#06080f] to-[#0a0f1a] relative pb-28">
@@ -345,9 +385,11 @@ function ProLesson({ level, onBack, onStartScenario }: {
 
         {/* Hero */}
         <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="text-center py-4">
-          <div className="text-6xl mb-3">{level.lessonEmoji}</div>
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-blue-600/10 border border-blue-500/30 flex items-center justify-center mx-auto mb-3">
+            <LessonIcon className="w-8 h-8 text-blue-300" strokeWidth={1.5} />
+          </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-widest mb-2">
-            ⚡ {level.xpReward} XP
+            <Zap className="w-3 h-3" strokeWidth={2} /> {level.xpReward} XP
           </div>
           <h1 className="text-2xl font-black text-white leading-tight">{level.title}</h1>
           <p className="text-white/40 text-sm mt-1">{level.subtitle}</p>
@@ -359,7 +401,7 @@ function ProLesson({ level, onBack, onStartScenario }: {
           <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-blue-400 to-blue-600 rounded-l-2xl" />
           <div className="pl-3">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-base">🎙️</span>
+              <Mic className="w-3.5 h-3.5 text-blue-400 shrink-0" strokeWidth={1.5} />
               <span className="text-[9px] font-black uppercase tracking-widest text-blue-400">Coach Says</span>
             </div>
             <p className="text-white/80 text-sm leading-relaxed italic">"{level.coachQuote}"</p>
@@ -370,7 +412,7 @@ function ProLesson({ level, onBack, onStartScenario }: {
         {/* Will learn */}
         <div className="bg-blue-500/5 border border-blue-500/20 rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span>🎯</span>
+            <Target className="w-4 h-4 text-blue-400 shrink-0" strokeWidth={1.5} />
             <h2 className="font-black text-white text-sm">What you'll learn</h2>
           </div>
           {level.willLearn.map((item, i) => (
@@ -395,15 +437,11 @@ function ProLesson({ level, onBack, onStartScenario }: {
               onClick={() => { playClick(); setActive(prev => prev === i ? null : i); }}
               className={`rounded-2xl border cursor-pointer transition-all overflow-hidden ${active === i ? "bg-[#0d1525] border-blue-500/40 shadow-[0_0_16px_rgba(59,130,246,0.1)]" : "bg-[#0a0f1a] border-white/6 hover:border-blue-500/20"}`}>
               <div className="flex items-center gap-3 p-4">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0 ${active === i ? "bg-blue-500/15" : "bg-white/4"}`}>
-                  {sec.icon}
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${active === i ? "bg-blue-500/15" : "bg-white/4"}`}>
+                  <BookOpen className={`w-4 h-4 ${active === i ? "text-blue-400" : "text-white/30"}`} strokeWidth={1.5} />
                 </div>
                 <h3 className={`flex-1 font-black text-sm ${active === i ? "text-white" : "text-white/60"}`}>{sec.title}</h3>
-                <div className={`text-white/25 transition-transform duration-300 ${active === i ? "rotate-180" : ""}`}>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
+                <ChevronDown className={`w-4 h-4 text-white/25 transition-transform duration-300 ${active === i ? "rotate-180" : ""}`} strokeWidth={2} />
               </div>
               <AnimatePresence initial={false}>
                 {active === i && (
@@ -413,13 +451,13 @@ function ProLesson({ level, onBack, onStartScenario }: {
                       <p className="text-white/65 text-sm leading-relaxed">{sec.body}</p>
                       {sec.highlight && (
                         <div className="flex gap-2 p-3 rounded-xl bg-blue-500/8 border border-blue-500/20">
-                          <span className="text-blue-400 text-base shrink-0">💡</span>
+                          <Lightbulb className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" strokeWidth={1.5} />
                           <p className="text-blue-300 font-bold text-sm leading-snug">{sec.highlight}</p>
                         </div>
                       )}
                       {sec.example && (
                         <div className="flex gap-2 p-3 rounded-xl bg-white/[0.02] border border-white/8">
-                          <span className="text-amber-400 text-sm shrink-0">📌</span>
+                          <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" strokeWidth={1.5} />
                           <div>
                             <span className="text-amber-400 text-[9px] font-black uppercase tracking-widest">Example</span>
                             <p className="text-white/45 text-xs leading-snug mt-0.5">{sec.example}</p>
@@ -437,7 +475,7 @@ function ProLesson({ level, onBack, onStartScenario }: {
         {/* Key rules */}
         <div className="bg-[#0d1525] border border-blue-500/15 rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span>📌</span>
+            <MapPin className="w-4 h-4 text-blue-400 shrink-0" strokeWidth={1.5} />
             <h2 className="font-black text-white text-sm">Key Rules</h2>
           </div>
           {level.keyRules.map((rule, i) => (
@@ -510,7 +548,7 @@ function ProTrade({ level, onResult, onBack }: {
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
         className="bg-[#0d1525] border border-blue-500/20 rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-3">
-          <span className="text-base">📋</span>
+          <ClipboardList className="w-4 h-4 text-blue-400 shrink-0" strokeWidth={1.5} />
           <h3 className="font-black text-blue-300 text-sm uppercase tracking-wide">Market Briefing</h3>
         </div>
         <p className="text-white/70 text-sm leading-relaxed">{level.storyContext}</p>
@@ -597,7 +635,7 @@ function ProTrade({ level, onResult, onBack }: {
             <span className="text-white/40 text-xs">Risk : Reward</span>
             <span className="text-white font-bold">1:{rrRatio.toFixed(1)}</span>
             <span className={`ml-auto text-xs font-bold ${rrRatio >= 2 ? "text-green-400" : rrRatio >= 1 ? "text-amber-400" : "text-red-400"}`}>
-              {rrRatio >= 2 ? "✓ Good R:R" : rrRatio >= 1 ? "Acceptable" : "Poor R:R"}
+              {rrRatio >= 2 ? "Good R:R" : rrRatio >= 1 ? "Acceptable" : "Poor R:R"}
             </span>
           </div>
         )}
@@ -698,7 +736,13 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
       {/* Outcome card */}
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
         className={`rounded-2xl border-2 p-5 text-center ${isWin ? "bg-green-500/8 border-green-500/30" : result.outcome === "SL" ? "bg-red-500/8 border-red-500/30" : "bg-white/3 border-white/10"}`}>
-        <div className="text-5xl mb-3">{isWin ? "🎯" : result.outcome === "SL" ? "💥" : "⏰"}</div>
+        <div className={`w-14 h-14 rounded-2xl mx-auto mb-3 flex items-center justify-center ${isWin ? "bg-green-500/15" : result.outcome === "SL" ? "bg-red-500/15" : "bg-white/5"}`}>
+          {isWin
+            ? <Target className="w-7 h-7 text-green-400" strokeWidth={1.5} />
+            : result.outcome === "SL"
+            ? <Shield className="w-7 h-7 text-red-400" strokeWidth={1.5} />
+            : <Activity className="w-7 h-7 text-white/40" strokeWidth={1.5} />}
+        </div>
         <h3 className={`text-2xl font-black mb-1 ${isWin ? "text-green-400" : result.outcome === "SL" ? "text-red-400" : "text-white"}`}>
           {isWin ? "Take Profit Hit!" : result.outcome === "SL" ? "Stop Loss Hit" : "Still Open"}
         </h3>
@@ -716,8 +760,11 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
         </div>
         {direction !== level.correctDir && (
           <div className="mt-3 p-3 bg-amber-500/8 border border-amber-500/20 rounded-xl text-left">
-            <p className="text-amber-400 text-xs font-bold">💡 The correct direction was <strong>{level.correctDir}</strong></p>
-            <p className="text-white/40 text-xs mt-1">Review the lesson and scenario briefing to understand why.</p>
+            <div className="flex items-center gap-1.5 text-amber-400 text-xs font-bold mb-1">
+              <Lightbulb className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+              The correct direction was <strong>{level.correctDir}</strong>
+            </div>
+            <p className="text-white/40 text-xs">Review the lesson and scenario briefing to understand why.</p>
           </div>
         )}
       </motion.div>
@@ -728,7 +775,7 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
         <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-blue-400 to-blue-600 rounded-l-2xl" />
         <div className="pl-3">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm">🎙️</span>
+            <Mic className="w-3.5 h-3.5 text-blue-400 shrink-0" strokeWidth={1.5} />
             <span className="text-[9px] font-black uppercase tracking-widest text-blue-400">Coach Insight</span>
           </div>
           <p className="text-white/70 text-sm leading-relaxed italic">"{level.coachQuote}"</p>
@@ -741,8 +788,9 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
         {!showQuiz && !quizState.done && (
           <motion.div key="start-quiz" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
             <button onClick={() => { playClick(); setShowQuiz(true); }}
-              className="w-full py-4 rounded-2xl bg-[#0d1525] border border-blue-500/30 hover:border-blue-500/60 text-white font-black text-base transition-all hover:bg-blue-500/8">
-              📝 Take the Knowledge Quiz →
+              className="w-full py-4 rounded-2xl bg-[#0d1525] border border-blue-500/30 hover:border-blue-500/60 text-white font-black text-base transition-all hover:bg-blue-500/8 flex items-center justify-center gap-2">
+              <ClipboardList className="w-4 h-4" strokeWidth={1.5} />
+              Take the Knowledge Quiz →
             </button>
           </motion.div>
         )}
@@ -782,7 +830,7 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                   className={`p-4 rounded-xl border ${feedback.correct ? "bg-green-500/8 border-green-500/25" : "bg-red-500/8 border-red-500/25"}`}>
                   <p className={`font-black text-sm mb-1 ${feedback.correct ? "text-green-400" : "text-red-400"}`}>
-                    {feedback.correct ? "Correct! ✓" : "Not quite"}
+                    {feedback.correct ? "Correct!" : "Not quite"}
                   </p>
                   <p className="text-white/60 text-sm leading-relaxed">{q.explanation}</p>
                 </motion.div>
@@ -801,8 +849,12 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
         {quizState.done && (
           <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col gap-4">
             <div className="bg-[#0d1525] border border-blue-500/20 rounded-2xl p-5 text-center">
-              <div className="text-5xl mb-3">
-                {quizState.correct === level.quiz.length ? "🏆" : quizState.correct >= Math.ceil(level.quiz.length * 0.6) ? "🎉" : "📚"}
+              <div className={`w-14 h-14 rounded-2xl mx-auto mb-3 flex items-center justify-center ${quizState.correct >= Math.ceil(level.quiz.length * 0.6) ? "bg-amber-500/15" : "bg-blue-500/10"}`}>
+                {quizState.correct === level.quiz.length
+                  ? <Trophy className="w-7 h-7 text-amber-400" strokeWidth={1.5} />
+                  : quizState.correct >= Math.ceil(level.quiz.length * 0.6)
+                  ? <CheckCircle2 className="w-7 h-7 text-green-400" strokeWidth={1.5} />
+                  : <BookOpen className="w-7 h-7 text-blue-400" strokeWidth={1.5} />}
               </div>
               <h3 className="text-xl font-black text-white mb-1">
                 {quizState.correct >= Math.ceil(level.quiz.length * 0.6) ? "Level Complete!" : "Keep Studying!"}
@@ -811,10 +863,14 @@ function ProResult({ level, result, direction, slPips, tpPips, onComplete, onBac
               {quizState.correct >= Math.ceil(level.quiz.length * 0.6) && (
                 <div className="mt-3 flex flex-col gap-1.5 items-center">
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/15 border border-blue-500/30">
-                    <span className="text-blue-400 text-sm font-black">⚡ +{level.xpReward} XP Earned!</span>
+                    <Zap className="w-3.5 h-3.5 text-blue-400" strokeWidth={2} />
+                    <span className="text-blue-400 text-sm font-black">+{level.xpReward} XP Earned!</span>
                   </div>
                   {level.id + 1 < PRO_LEVELS.length && (
-                    <p className="text-blue-400/60 text-xs mt-1">🔓 {PRO_LEVELS[level.id + 1]?.title} unlocked</p>
+                    <div className="inline-flex items-center gap-1.5 text-blue-400/60 text-xs mt-1">
+                      <Unlock className="w-3 h-3" strokeWidth={2} />
+                      {PRO_LEVELS[level.id + 1]?.title} unlocked
+                    </div>
                   )}
                 </div>
               )}
@@ -892,8 +948,7 @@ export default function Pro({ onBack }: { onBack: () => void }) {
       )}
       {subScreen === "result" && level && result && (
         <motion.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <ProResult level={level} result={result} direction={tradeDir} slPips={tradeSL} tpPips={tradeTP}
-            onComplete={handleComplete} onBack={() => setSubScreen("trade")} />
+          <ProResult level={level} result={result} direction={tradeDir} slPips={tradeSL} tpPips={tradeTP} onComplete={handleComplete} onBack={() => setSubScreen("trade")} />
         </motion.div>
       )}
     </AnimatePresence>

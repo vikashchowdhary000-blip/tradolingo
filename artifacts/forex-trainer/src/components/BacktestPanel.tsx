@@ -34,6 +34,9 @@ const STRATEGIES: Strategy[] = [
   { id: "sr_bounce",  name: "S&R Bounce",           desc: "Key S&R zone bounce with pin bar confirm", winRateBase: 0.60, rr: 1.4, tradesPerMonth: 15 },
   { id: "macd_div",   name: "MACD Divergence",      desc: "Divergence between price and MACD",        winRateBase: 0.50, rr: 2.2, tradesPerMonth: 7  },
   { id: "custom",     name: "Custom Strategy",      desc: "Define your own rules and parameters",     winRateBase: 0.50, rr: 2.0, tradesPerMonth: 10 },
+  { id: "million_usd",name: "Million USD Forex",    desc: "Structure break + retest — 3:1 R:R system", winRateBase: 0.55, rr: 3.0, tradesPerMonth: 6  },
+  { id: "slc",        name: "SLC Strategy",         desc: "Stop-loss capture: sweep zones & reverse",  winRateBase: 0.62, rr: 2.2, tradesPerMonth: 8  },
+  { id: "fib_ret",    name: "Fibonacci Retracement",desc: "61.8% golden ratio pullback entries",       winRateBase: 0.56, rr: 2.5, tradesPerMonth: 10 },
 ];
 
 const PERIODS = [
@@ -98,6 +101,9 @@ function runBacktest(strategy: Strategy, symBase: number, pip: number, months: n
     sr_bounce:  ["Key support zone bounce", "Daily S/R with pin bar", "Resistance zone rejection", "Double top at resistance"],
     macd_div:   ["Bullish MACD divergence", "Hidden bullish divergence", "Bearish MACD divergence", "Bearish hidden divergence"],
     custom:     ["Entry criteria met — long", "Setup confirmed — long", "Entry criteria met — short", "Setup confirmed — short"],
+    million_usd:["Market structure break + retest — long", "BOS confirmed — bullish continuation", "Market structure break — short", "CHoCH + BOS breakdown — bearish"],
+    slc:        ["SL sweep above resistance — long", "Liquidity grab + reversal BUY", "SL sweep below support — short", "Stop hunt + reversal SELL"],
+    fib_ret:    ["61.8% fib + OB confluence — long", "Golden ratio bounce — BUY entry", "61.8% fib + supply zone — short", "Golden ratio rejection — SELL entry"],
   };
   const rsns = (REASONS_BY_TYPE[strategy.id] ?? REASONS_BY_TYPE.custom) as [string, string, string, string];
 
